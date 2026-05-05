@@ -1,29 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Sidebar } from "@/components/dashboard/sidebar";
-import { Header } from "@/components/dashboard/header";
-import { TurboEngineCards } from "@/components/dashboard/turbo-engine-cards";
-import { NeuralDecayCards } from "@/components/dashboard/neural-decay-card";
-import { SocraticGhost } from "@/components/dashboard/socratic-ghost";
-import { AudioAlchemize } from "@/components/dashboard/audio-alchemize";
-import { MouseGlow } from "@/components/dashboard/mouse-glow";
-import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
-import { BarChart3, Brain, Zap, Target } from "lucide-react";
+import { HeroIntro } from "@/components/intro/hero-intro";
+import { TransformationSection } from "@/components/intro/transformation-section";
+import { NotePreview } from "@/components/intro/note-preview";
+import { SocialProof } from "@/components/intro/social-proof";
 
-export default function Dashboard() {
-  const [focusMode, setFocusMode] = useState(false);
-  const [bionicEnabled, setBionicEnabled] = useState(false);
-  const [socraticOpen, setSocraticOpen] = useState(false);
-
-  const stats = [
-    { label: "Knowledge Nodes", value: "2,847", icon: Brain, change: "+124" },
-    { label: "Memory Retention", value: "78%", icon: BarChart3, change: "+5%" },
-    { label: "Active Streaks", value: "12 days", icon: Zap, change: "+1" },
-    { label: "Learning Goals", value: "8/10", icon: Target, change: "+2" },
-  ];
-
+export default function IntroductionPage() {
   return (
     <div className="relative min-h-screen bg-[#000000] film-grain">
       {/* Background effects */}
@@ -31,117 +13,57 @@ export default function Dashboard() {
         <div className="absolute inset-0 bg-[#000000]" />
         {/* Static gradient blobs */}
         <div
-          className="gradient-blob absolute -left-1/4 -top-1/4 h-[600px] w-[600px] rounded-full"
+          className="gradient-blob absolute -left-1/4 -top-1/4 h-[800px] w-[800px] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(0, 255, 255, 0.08) 0%, transparent 70%)",
           }}
         />
         <div
-          className="gradient-blob absolute -bottom-1/4 -right-1/4 h-[600px] w-[600px] rounded-full"
+          className="gradient-blob absolute -bottom-1/4 -right-1/4 h-[800px] w-[800px] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(138, 43, 226, 0.1) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(138, 43, 226, 0.08) 0%, transparent 70%)",
             animationDelay: "4s",
+          }}
+        />
+        <div
+          className="gradient-blob absolute left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(59, 130, 246, 0.05) 0%, transparent 70%)",
+            animationDelay: "2s",
           }}
         />
       </div>
 
-      {/* Mouse tracking glow */}
-      <MouseGlow />
-
-      {/* Sidebar */}
-      <Sidebar
-        focusMode={focusMode}
-        onToggleFocusMode={() => setFocusMode(true)}
-      />
-
       {/* Main content */}
-      <motion.main
-        animate={{
-          marginLeft: focusMode ? 0 : 272,
-          opacity: focusMode ? 1 : 1,
-        }}
-        transition={{ type: "spring", damping: 25, stiffness: 200 }}
-        className="min-h-screen pb-24"
-      >
-        {/* Header */}
-        <Header
-          bionicEnabled={bionicEnabled}
-          onBionicToggle={() => setBionicEnabled(!bionicEnabled)}
-          focusMode={focusMode}
-          onExitFocusMode={() => setFocusMode(false)}
-        />
+      <main>
+        <HeroIntro />
+        <SocialProof />
+        <TransformationSection />
+        <NotePreview />
+        
+        {/* Bottom CTA Section */}
+        <section className="px-6 py-24 text-center">
+          <h2 className="mb-6 text-balance text-3xl font-black text-white md:text-4xl">
+            Ready to transform how you learn?
+          </h2>
+          <p className="mx-auto mb-10 max-w-lg text-white/50">
+            Join millions of students using VeloLearn to ace their exams.
+          </p>
+          <button className="rounded-full bg-gradient-to-r from-cyan-500 to-purple-600 px-12 py-4 text-lg font-bold text-white shadow-lg shadow-purple-500/25 transition-all hover:shadow-xl hover:shadow-purple-500/30">
+            Get Started Free
+          </button>
+        </section>
+      </main>
 
-        {/* Dashboard content */}
-        <div className="p-6">
-          {/* Stats cards */}
-          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/10"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm text-white/40">
-                      {bionicEnabled
-                        ? applyBionicReading(stat.label)
-                        : stat.label}
-                    </p>
-                    <p className="mt-1 text-3xl font-bold text-white">
-                      {stat.value}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-gradient-to-br from-cyan-500/10 to-purple-500/10 p-3">
-                    <stat.icon className="h-5 w-5 text-cyan-400" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1 text-sm text-emerald-400">
-                  <span>{stat.change}</span>
-                  <span className="text-white/30">this week</span>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Turbo Engine Cards */}
-          <section className="mb-8">
-            <div className="mb-4">
-              <h2 className="text-xl font-bold text-white">
-                {bionicEnabled
-                  ? applyBionicReading("Turbo Engine Ingestion")
-                  : "Turbo Engine Ingestion"}
-              </h2>
-              <p className="text-sm text-white/40">
-                {bionicEnabled
-                  ? applyBionicReading(
-                      "Transform any content into structured knowledge."
-                    )
-                  : "Transform any content into structured knowledge."}
-              </p>
-            </div>
-            <TurboEngineCards />
-          </section>
-
-          {/* Neural Decay Visualizer */}
-          <section>
-            <NeuralDecayCards />
-          </section>
+      {/* Footer */}
+      <footer className="border-t border-white/5 px-6 py-8">
+        <div className="mx-auto max-w-6xl text-center text-sm text-white/30">
+          <p>VeloLearn AI - Transform lectures into mastery.</p>
         </div>
-      </motion.main>
-
-      {/* Socratic Ghost Overlay */}
-      <SocraticGhost
-        isOpen={socraticOpen}
-        onToggle={() => setSocraticOpen(!socraticOpen)}
-      />
-
-      {/* Audio Alchemize Footer */}
-      <AudioAlchemize />
+      </footer>
     </div>
   );
 }
