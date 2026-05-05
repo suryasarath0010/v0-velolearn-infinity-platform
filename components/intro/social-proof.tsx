@@ -29,7 +29,7 @@ export function SocialProof() {
           <div className="shrink-0 text-center md:text-left">
             <p className="text-sm font-medium text-white/40">
               Trusted by{" "}
-              <span className="text-white/60">5M+ students</span> at:
+              <span className="text-white/60">students</span> at:
             </p>
           </div>
 
