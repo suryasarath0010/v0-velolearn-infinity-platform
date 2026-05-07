@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { HeroIntro } from "@/components/intro/hero-intro";
-import { TransformationSection } from "@/components/intro/transformation-section";
-import { NotePreview } from "@/components/intro/note-preview";
-import { SocialProof } from "@/components/intro/social-proof";
+
+const TransformationSection = dynamic(() => import("@/components/intro/transformation-section").then(m => ({ default: m.TransformationSection })), { loading: () => null });
+const NotePreview = dynamic(() => import("@/components/intro/note-preview").then(m => ({ default: m.NotePreview })), { loading: () => null });
+const SocialProof = dynamic(() => import("@/components/intro/social-proof").then(m => ({ default: m.SocialProof })), { loading: () => null });
 
 export default function IntroductionPage() {
   return (

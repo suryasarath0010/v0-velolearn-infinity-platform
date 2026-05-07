@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
@@ -38,7 +38,7 @@ const mockTracks: AudioTrack[] = [
   },
 ];
 
-export function AudioAlchemize() {
+export const AudioAlchemize = memo(function AudioAlchemize() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [currentTrack] = useState(mockTracks[0]);
@@ -225,4 +225,4 @@ export function AudioAlchemize() {
       </div>
     </motion.div>
   );
-}
+});
