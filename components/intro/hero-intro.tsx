@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, Video, Youtube, Mic } from "lucide-react";
+import Link from "next/link";
 
 const sources = [
   { id: "pdf", icon: FileText, label: "PDF" },
@@ -85,16 +86,18 @@ export function HeroIntro() {
         transition={{ duration: 0.5, delay: 0.6 }}
         className="mt-8"
       >
-        <button className="group relative overflow-hidden rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-10 py-4 text-lg font-bold text-white shadow-lg shadow-cyan-500/25 transition-all hover:shadow-xl hover:shadow-cyan-500/30">
-          <span className="relative z-10">Sign Up - It&apos;s Free</span>
-          {/* Hover pulse effect */}
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-blue-500"
-            initial={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.5, opacity: 0.3 }}
-            transition={{ duration: 0.4 }}
-          />
-        </button>
+        <Link href="/dashboard">
+          <button className="group relative overflow-hidden rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-10 py-4 text-lg font-bold text-white shadow-lg shadow-cyan-500/25 transition-all hover:shadow-xl hover:shadow-cyan-500/30">
+            <span className="relative z-10">Sign Up - It&apos;s Free</span>
+            {/* Hover pulse effect */}
+            <motion.div
+              className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-blue-500"
+              initial={{ scale: 0, opacity: 0 }}
+              whileHover={{ scale: 1.5, opacity: 0.3 }}
+              transition={{ duration: 0.4 }}
+            />
+          </button>
+        </Link>
       </motion.div>
 
       {/* Subtle down arrow */}
