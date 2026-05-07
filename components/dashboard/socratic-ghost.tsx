@@ -26,7 +26,7 @@ interface SocraticGhostProps {
   onToggle: () => void;
 }
 
-export function SocraticGhost({ isOpen, onToggle }: SocraticGhostProps) {
+export const SocraticGhost = memo(function SocraticGhost({ isOpen, onToggle }: SocraticGhostProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
