@@ -4,6 +4,7 @@ import { useState, memo } from "react";
 import { motion } from "framer-motion";
 import { FileText, Video, Youtube, Mic } from "lucide-react";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
 const sources = [
   { id: "pdf", icon: FileText, label: "PDF" },
@@ -38,6 +39,16 @@ export function HeroIntro() {
 
   return (
     <section className="relative flex min-h-[90vh] flex-col items-center justify-center px-6 py-20">
+      {/* Logo at top */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="mb-12"
+      >
+        <Logo />
+      </motion.div>
+
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}

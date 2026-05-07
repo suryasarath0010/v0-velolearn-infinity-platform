@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Search, Bell, ChevronRight } from "lucide-react";
 import { BionicToggle } from "./bionic-toggle";
+import { Logo } from "@/components/logo";
 
 interface HeaderProps {
   bionicEnabled: boolean;
@@ -20,9 +21,10 @@ export function Header({
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#000000]/80 backdrop-blur-xl">
       <div className="flex items-center justify-between px-6 py-4">
-        {/* Left section */}
-        <div className="flex items-center gap-4">
-          {focusMode && (
+        {/* Left section with logo */}
+        <div className="flex items-center gap-6">
+          <Logo />
+          <div>
             <motion.button
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
