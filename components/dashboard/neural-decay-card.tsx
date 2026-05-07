@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { RefreshCw, FileText, Clock } from "lucide-react";
-import { useState } from "react";
+import { useState, memo, useMemo } from "react";
 
 interface NoteData {
   id: string;
@@ -43,11 +43,12 @@ const mockNotes: NoteData[] = [
   },
 ];
 
-function ForgettingCurveGraph({ retention, decayRate }: { retention: number; decayRate: number }) {
+const ForgettingCurveGraph = memo(({ retention, decayRate }: { retention: number; decayRate: number }) => {
   // Generate points for the forgetting curve R = e^(-t/S)
-  const points: string[] = [];
-  const width = 120;
-  const height = 40;
+  const pathData = useMemo(() => {
+    const points: string[] = [];
+    const width = 120;
+    const height = 40;
   
   for (let i = 0; i <= 20; i++) {
     const t = i / 2; // Time in arbitrary units
@@ -56,22 +57,23 @@ function ForgettingCurveGraph({ retention, decayRate }: { retention: number; dec
     const y = height - (r / 100) * height;
     points.push(`${x},${y}`);
   }
-  
-  const currentX = (retention / 100) * width;
-  const currentY = height - (retention / 100) * height;
+    const currentX = (retention / 100) * width;
+    const currentY = height - (retention / 100) * height;
+    return { points, currentX, currentY };
+  }, [retention, decayRate]);
 
   return (
-    <svg width={width} height={height} className="overflow-visible">
+    <svg width={120} height={40} className="overflow-visible">
       {/* Grid lines */}
-      <line x1="0" y1={height} x2={width} y2={height} stroke="rgba(255,255,255,0.1)" strokeWidth="0.5" />
-      <line x1="0" y1={height/2} x2={width} y2={height/2} stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" strokeDasharray="2,2" />
+      <line x1="0" y1={40} x2={120} y2={40} stroke="rgba(255,255,255,0.1)" strokeWidth="0.5" />
+      <line x1="0" y1={20} x2={120} y2={20} stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" strokeDasharray="2,2" />
       
       {/* Curve */}
       <motion.polyline
         initial={{ pathLength: 0, opacity: 0 }}
         animate={{ pathLength: 1, opacity: 1 }}
         transition={{ duration: 1, delay: 0.2 }}
-        points={points.join(" ")}
+        points={pathData.points.join(" ")}
         fill="none"
         stroke="url(#curveGradient)"
         strokeWidth="2"
@@ -83,8 +85,8 @@ function ForgettingCurveGraph({ retention, decayRate }: { retention: number; dec
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ delay: 0.8, type: "spring" }}
-        cx={currentX}
-        cy={currentY}
+        cx={pathData.currentX}
+        cy={pathData.currentY}
         r="4"
         fill="#00FFFF"
         className="drop-shadow-[0_0_6px_rgba(0,255,255,0.8)]"
@@ -99,7 +101,9 @@ function ForgettingCurveGraph({ retention, decayRate }: { retention: number; dec
       </defs>
     </svg>
   );
-}
+});
+
+ForgettingCurveGraph.displayName = "ForgettingCurveGraph";
 
 export function NeuralDecayCards() {
   const [refreshingId, setRefreshingId] = useState<string | null>(null);

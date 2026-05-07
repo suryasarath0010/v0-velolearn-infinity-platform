@@ -124,8 +124,8 @@
   }
 }
 
-/* Film grain noise overlay */
-@keyframes grain {
+/* Film grain noise overlay - DISABLED FOR PERFORMANCE */
+/* @keyframes grain {
   0%, 100% { transform: translate(0, 0); }
   10% { transform: translate(-5%, -10%); }
   20% { transform: translate(-15%, 5%); }
@@ -152,9 +152,9 @@
   animation: grain 8s steps(10) infinite;
   pointer-events: none;
   z-index: 1000;
-}
+} */
 
-/* Shimmer border animation */
+/* Shimmer border animation - reduced frequency */
 @keyframes shimmer {
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
@@ -165,9 +165,10 @@
   background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.3), rgba(138, 43, 226, 0.3), transparent);
   background-size: 200% 100%;
   animation: shimmer 3s ease-in-out infinite;
+  will-change: background-position;
 }
 
-/* Pulsing glow */
+/* Pulsing glow - GPU accelerated */
 @keyframes pulse-glow {
   0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 255, 0.3), 0 0 40px rgba(0, 255, 255, 0.1); }
   50% { box-shadow: 0 0 30px rgba(0, 255, 255, 0.5), 0 0 60px rgba(0, 255, 255, 0.2); }
@@ -175,16 +176,18 @@
 
 .pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
+  will-change: box-shadow;
 }
 
-/* Gradient pulse for background blobs */
+/* Gradient pulse - simplified */
 @keyframes gradient-pulse {
-  0%, 100% { opacity: 0.15; transform: scale(1); }
-  50% { opacity: 0.2; transform: scale(1.05); }
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.25; }
 }
 
 .gradient-blob {
   animation: gradient-pulse 8s ease-in-out infinite;
+  will-change: opacity;
 }
 
 /* Topographic grid fade */

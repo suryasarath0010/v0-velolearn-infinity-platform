@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sidebar, NavView } from "@/components/dashboard/sidebar";
 import { Header } from "@/components/dashboard/header";
@@ -9,10 +9,18 @@ import { NeuralDecayCards } from "@/components/dashboard/neural-decay-card";
 import { SocraticGhost } from "@/components/dashboard/socratic-ghost";
 import { AudioAlchemize } from "@/components/dashboard/audio-alchemize";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
-import { TheLounge } from "@/components/dashboard/the-lounge";
-import { TheBazaar } from "@/components/dashboard/the-bazaar";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import { BarChart3, Brain, Zap, Target, FolderOpen, FileText, Video, Mic } from "lucide-react";
+
+// Lazy load heavy components
+const TheLounge = lazy(() => import("@/components/dashboard/the-lounge").then(m => ({ default: m.TheLounge })));
+const TheBazaar = lazy(() => import("@/components/dashboard/the-bazaar").then(m => ({ default: m.TheBazaar })));
+
+const LoadingSpinner = () => (
+  <div className="flex items-center justify-center p-8">
+    <div className="text-white/40">Loading...</div>
+  </div>
+);
 
 export default function Dashboard() {
   const [focusMode, setFocusMode] = useState(false);
@@ -44,7 +52,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#000000] film-grain">
+    <div className="relative min-h-screen bg-[#000000]">
       {/* Background effects */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[#000000]" />
@@ -232,7 +240,9 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
               className="h-[calc(100vh-80px)]"
             >
-              <TheLounge />
+              <Suspense fallback={<LoadingSpinner />}>
+                <TheLounge />
+              </Suspense>
             </motion.div>
           )}
 
@@ -244,7 +254,9 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
               className="h-[calc(100vh-80px)]"
             >
-              <TheBazaar />
+              <Suspense fallback={<LoadingSpinner />}>
+                <TheBazaar />
+              </Suspense>
             </motion.div>
           )}
         </AnimatePresence>

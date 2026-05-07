@@ -25,7 +25,7 @@ export function ObsidianBackground() {
         }}
       />
 
-      {/* Topographic vector grid */}
+      {/* Topographic vector grid - simplified */}
       <svg
         className="topo-grid absolute inset-0 h-full w-full"
         xmlns="http://www.w3.org/2000/svg"
@@ -42,33 +42,19 @@ export function ObsidianBackground() {
             <path
               d="M 0 50 Q 25 30 50 50 T 100 50"
               fill="none"
-              stroke="rgba(255,255,255,0.03)"
+              stroke="rgba(255,255,255,0.02)"
               strokeWidth="0.5"
             />
             <path
               d="M 0 70 Q 25 50 50 70 T 100 70"
               fill="none"
-              stroke="rgba(255,255,255,0.02)"
-              strokeWidth="0.5"
-            />
-            <path
-              d="M 0 30 Q 25 10 50 30 T 100 30"
-              fill="none"
-              stroke="rgba(255,255,255,0.02)"
+              stroke="rgba(255,255,255,0.015)"
               strokeWidth="0.5"
             />
             <circle
               cx="50"
               cy="50"
               r="20"
-              fill="none"
-              stroke="rgba(255,255,255,0.02)"
-              strokeWidth="0.5"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="35"
               fill="none"
               stroke="rgba(255,255,255,0.015)"
               strokeWidth="0.5"

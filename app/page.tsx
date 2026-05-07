@@ -7,7 +7,7 @@ import { SocialProof } from "@/components/intro/social-proof";
 
 export default function IntroductionPage() {
   return (
-    <div className="relative min-h-screen bg-[#000000] film-grain">
+    <div className="relative min-h-screen bg-[#000000]">
       {/* Background effects */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[#000000]" />
