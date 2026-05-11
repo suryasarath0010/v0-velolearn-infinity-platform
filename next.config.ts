@@ -7,7 +7,12 @@ const nextConfig: NextConfig = {
   },
   // Image optimization
   images: {
-    unoptimizedFallback: true,
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**",
+      },
+    ],
   },
   // Enable SWR caching headers
   headers: async () => [
