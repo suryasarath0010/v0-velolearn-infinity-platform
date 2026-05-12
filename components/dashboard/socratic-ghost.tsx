@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Sparkles } from "lucide-react";
 
@@ -26,7 +26,7 @@ interface SocraticGhostProps {
   onToggle: () => void;
 }
 
-export function SocraticGhost({ isOpen, onToggle }: SocraticGhostProps) {
+export const SocraticGhost = memo(function SocraticGhost({ isOpen, onToggle }: SocraticGhostProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -191,4 +191,4 @@ export function SocraticGhost({ isOpen, onToggle }: SocraticGhostProps) {
       </AnimatePresence>
     </>
   );
-}
+});

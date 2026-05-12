@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Search, Bell, ChevronRight } from "lucide-react";
 import { BionicToggle } from "./bionic-toggle";
+import { Logo } from "@/components/logo";
 
 interface HeaderProps {
   bionicEnabled: boolean;
@@ -20,20 +21,21 @@ export function Header({
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#000000]/80 backdrop-blur-xl">
       <div className="flex items-center justify-between px-6 py-4">
-        {/* Left section */}
-        <div className="flex items-center gap-4">
-          {focusMode && (
-            <motion.button
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              onClick={onExitFocusMode}
-              className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <ChevronRight className="h-4 w-4" />
-              <span>Exit Focus</span>
-            </motion.button>
-          )}
+        {/* Left section with logo */}
+        <div className="flex items-center gap-6">
+          <Logo />
           <div>
+            {focusMode && (
+              <motion.button
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                onClick={onExitFocusMode}
+                className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+                <span>Exit Focus</span>
+              </motion.button>
+            )}
             <h1 className="text-xl font-bold text-white">Command Center</h1>
             <p className="text-sm text-white/40">
               Your cognitive operating system awaits.

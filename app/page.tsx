@@ -1,13 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { HeroIntro } from "@/components/intro/hero-intro";
-import { TransformationSection } from "@/components/intro/transformation-section";
-import { NotePreview } from "@/components/intro/note-preview";
-import { SocialProof } from "@/components/intro/social-proof";
+
+const TransformationSection = dynamic(() => import("@/components/intro/transformation-section").then(m => ({ default: m.TransformationSection })), { loading: () => null });
+const NotePreview = dynamic(() => import("@/components/intro/note-preview").then(m => ({ default: m.NotePreview })), { loading: () => null });
+const SocialProof = dynamic(() => import("@/components/intro/social-proof").then(m => ({ default: m.SocialProof })), { loading: () => null });
 
 export default function IntroductionPage() {
   return (
-    <div className="relative min-h-screen bg-[#000000] film-grain">
+    <div className="relative min-h-screen bg-[#000000]">
       {/* Background effects */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[#000000]" />
