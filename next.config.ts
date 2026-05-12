@@ -1,10 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Enable React Compiler for automatic optimizations
-  experimental: {
-    reactCompiler: true,
-  },
   // Image optimization
   images: {
     remotePatterns: [
