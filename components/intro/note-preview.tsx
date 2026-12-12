@@ -7,6 +7,9 @@ export function NotePreview() {
   return (
     <section className="px-6 py-24">
       <div className="mx-auto max-w-5xl">
+        <p className="mb-4 text-center text-xs font-medium uppercase tracking-wide text-white/35">
+          Example note, for illustration
+        </p>
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -120,7 +123,7 @@ export function NotePreview() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="absolute -right-4 top-1/2 -translate-y-1/2 md:right-[-60px]"
+            className="absolute right-2 top-1/2 -translate-y-1/2 md:right-[-60px]"
           >
             <div className="group cursor-pointer rounded-2xl border border-white/10 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 p-4 shadow-xl shadow-black/20 backdrop-blur-xl transition-all hover:scale-105 hover:border-cyan-500/30">
               <div className="flex items-center gap-3">

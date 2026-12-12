@@ -5,7 +5,6 @@ import Link from "next/link";
 import { HeroIntro } from "@/components/intro/hero-intro";
 import { TransformationSection } from "@/components/intro/transformation-section";
 import { NotePreview } from "@/components/intro/note-preview";
-import { SocialProof } from "@/components/intro/social-proof";
 
 export default function IntroductionPage() {
   const [engineIsVisible, setEngineIsVisible] = useState(false);
@@ -46,7 +45,6 @@ export default function IntroductionPage() {
         <HeroIntro onEngineVisibilityChange={setEngineIsVisible} />
         {!engineIsVisible && (
           <>
-            <SocialProof />
             <TransformationSection />
             <NotePreview />
           </>
@@ -59,7 +57,7 @@ export default function IntroductionPage() {
             Ready to transform how you learn?
           </h2>
           <p className="mx-auto mb-10 max-w-lg text-white/50">
-            Join millions of students using VeloLearn to ace their exams.
+            Learn anything. Understand everything.
           </p>
           <Link
             href="/signup"

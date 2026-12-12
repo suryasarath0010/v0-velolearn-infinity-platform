@@ -6,10 +6,18 @@ __v0_jsx-dev-runtime.ts
 .v0-trash/
 .vercel/
 
-# Environment variables
-.env*.local
+# Environment variables (never commit secrets; this repo is public)
+.env
+.env.*
+!.env.example
 
 # Common ignores
 node_modules
 .next/
 .DS_Store
+# Generated files
+*.tsbuildinfo
+
+# This project uses pnpm; other lockfiles cause confusion
+package-lock.json
+yarn.lock
