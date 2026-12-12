@@ -9,6 +9,8 @@ interface HeaderProps {
   onBionicToggle: () => void;
   focusMode: boolean;
   onExitFocusMode: () => void;
+  title?: string;
+  subtitle?: string;
 }
 
 export function Header({
@@ -16,6 +18,8 @@ export function Header({
   onBionicToggle,
   focusMode,
   onExitFocusMode,
+  title = "Command Center",
+  subtitle = "Your cognitive operating system awaits.",
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#000000]/80 backdrop-blur-xl">
@@ -34,10 +38,8 @@ export function Header({
             </motion.button>
           )}
           <div>
-            <h1 className="text-xl font-bold text-white">Command Center</h1>
-            <p className="text-sm text-white/40">
-              Your cognitive operating system awaits.
-            </p>
+            <h1 className="text-xl font-bold text-white">{title}</h1>
+            <p className="text-sm text-white/40">{subtitle}</p>
           </div>
         </div>
 

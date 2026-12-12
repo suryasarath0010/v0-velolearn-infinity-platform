@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export type NavView = "dashboard" | "vault" | "ghost" | "lounge" | "bazaar";
+export type NavView = "dashboard" | "vault" | "chat" | "lounge" | "bazaar";
 
 interface SidebarProps {
   focusMode: boolean;
@@ -36,9 +36,9 @@ const navItems: { icon: typeof Command; label: string; view: NavView; descriptio
   },
   {
     icon: MessageCircle,
-    label: "Socratic Ghost",
-    view: "ghost",
-    description: "AI tutor",
+    label: "AI Chat",
+    view: "chat",
+    description: "Personal learning companion",
   },
   {
     icon: Users,

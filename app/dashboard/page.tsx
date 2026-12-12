@@ -6,18 +6,17 @@ import { Sidebar, NavView } from "@/components/dashboard/sidebar";
 import { Header } from "@/components/dashboard/header";
 import { TurboEngineCards } from "@/components/dashboard/turbo-engine-cards";
 import { NeuralDecayCards } from "@/components/dashboard/neural-decay-card";
-import { SocraticGhost } from "@/components/dashboard/socratic-ghost";
+import { AIChatWorkspace } from "@/components/dashboard/ai-chat-workspace";
 import { AudioAlchemize } from "@/components/dashboard/audio-alchemize";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
 import { TheLounge } from "@/components/dashboard/the-lounge";
 import { TheBazaar } from "@/components/dashboard/the-bazaar";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
-import { BarChart3, Brain, Zap, Target, FolderOpen, FileText, Video, Mic } from "lucide-react";
+import { BarChart3, Brain, Zap, Target, FileText, Video, Mic } from "lucide-react";
 
 export default function Dashboard() {
   const [focusMode, setFocusMode] = useState(false);
   const [bionicEnabled, setBionicEnabled] = useState(false);
-  const [socraticOpen, setSocraticOpen] = useState(false);
   const [activeView, setActiveView] = useState<NavView>("dashboard");
 
   const stats = [
@@ -90,6 +89,22 @@ export default function Dashboard() {
           onBionicToggle={() => setBionicEnabled(!bionicEnabled)}
           focusMode={focusMode}
           onExitFocusMode={() => setFocusMode(false)}
+          title={
+            activeView === "chat"
+              ? "AI Companion"
+              : activeView === "vault"
+                ? "The Vault"
+                : activeView === "lounge"
+                  ? "The Lounge"
+                  : activeView === "bazaar"
+                    ? "The Bazaar"
+                    : "Command Center"
+          }
+          subtitle={
+            activeView === "chat"
+              ? "Your personal learning workspace"
+              : undefined
+          }
         />
 
         {/* Dynamic Content based on Active View */}
@@ -200,27 +215,15 @@ export default function Dashboard() {
             </motion.div>
           )}
 
-          {activeView === "ghost" && (
+          {activeView === "chat" && (
             <motion.div
-              key="ghost"
+              key="chat"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="flex h-[calc(100vh-80px)] items-center justify-center p-6"
+              className="px-0"
             >
-              <div className="text-center">
-                <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-r from-cyan-500/20 to-purple-500/20">
-                  <Brain className="h-10 w-10 text-cyan-400" />
-                </div>
-                <h2 className="text-2xl font-bold text-white">Socratic Ghost</h2>
-                <p className="mt-2 text-white/40">Your AI tutor that guides through questions</p>
-                <button
-                  onClick={() => setSocraticOpen(true)}
-                  className="mt-6 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 px-8 py-3 font-medium text-white transition-all hover:from-cyan-400 hover:to-purple-500"
-                >
-                  Start Session
-                </button>
-              </div>
+              <AIChatWorkspace />
             </motion.div>
           )}
 
@@ -249,12 +252,6 @@ export default function Dashboard() {
           )}
         </AnimatePresence>
       </motion.main>
-
-      {/* Socratic Ghost Overlay */}
-      <SocraticGhost
-        isOpen={socraticOpen}
-        onToggle={() => setSocraticOpen(!socraticOpen)}
-      />
 
       {/* Audio Alchemize Footer */}
       <AudioAlchemize />

@@ -4,6 +4,15 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Sparkles } from "lucide-react";
 
+export const SOCRATIC_GHOST_PERSONA = {
+  name: "Socratic Ghost",
+  introduction:
+    "I am the Socratic Ghost. I will not give you answers, but I will guide you to discover them yourself. What concept are you struggling with today?",
+  modeDescription: "Learn through questions, assumptions, evidence, and discovery",
+  guidance:
+    "The Ghost guides with questions, never answers.",
+};
+
 interface Message {
   id: string;
   role: "user" | "ghost";
