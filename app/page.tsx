@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { HeroIntro } from "@/components/intro/hero-intro";
 import { TransformationSection } from "@/components/intro/transformation-section";
 import { NotePreview } from "@/components/intro/note-preview";
 import { SocialProof } from "@/components/intro/social-proof";
 
 export default function IntroductionPage() {
+  const [engineIsVisible, setEngineIsVisible] = useState(false);
+
   return (
     <div className="relative min-h-screen bg-[#000000] film-grain">
       {/* Background effects */}
@@ -39,12 +43,17 @@ export default function IntroductionPage() {
 
       {/* Main content */}
       <main>
-        <HeroIntro />
-        <SocialProof />
-        <TransformationSection />
-        <NotePreview />
+        <HeroIntro onEngineVisibilityChange={setEngineIsVisible} />
+        {!engineIsVisible && (
+          <>
+            <SocialProof />
+            <TransformationSection />
+            <NotePreview />
+          </>
+        )}
         
         {/* Bottom CTA Section */}
+        {!engineIsVisible && (
         <section className="px-6 py-24 text-center">
           <h2 className="mb-6 text-balance text-3xl font-black text-white md:text-4xl">
             Ready to transform how you learn?
@@ -52,18 +61,24 @@ export default function IntroductionPage() {
           <p className="mx-auto mb-10 max-w-lg text-white/50">
             Join millions of students using VeloLearn to ace their exams.
           </p>
-          <button className="rounded-full bg-gradient-to-r from-cyan-500 to-purple-600 px-12 py-4 text-lg font-bold text-white shadow-lg shadow-purple-500/25 transition-all hover:shadow-xl hover:shadow-purple-500/30">
+          <Link
+            href="/signup"
+            className="inline-flex rounded-full bg-gradient-to-r from-cyan-500 to-purple-600 px-12 py-4 text-lg font-bold text-white shadow-lg shadow-purple-500/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-purple-500/30"
+          >
             Get Started Free
-          </button>
+          </Link>
         </section>
+        )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 px-6 py-8">
-        <div className="mx-auto max-w-6xl text-center text-sm text-white/30">
-          <p>VeloLearn AI - Transform lectures into mastery.</p>
-        </div>
-      </footer>
+      {!engineIsVisible && (
+        <footer className="border-t border-white/5 px-6 py-8">
+          <div className="mx-auto max-w-6xl text-center text-sm text-white/30">
+            <p>VeloLearn AI - Transform lectures into mastery.</p>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

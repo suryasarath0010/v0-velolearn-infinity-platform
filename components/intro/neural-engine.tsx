@@ -1,0 +1,658 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Check,
+  CircleAlert,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+export type NeuralSource = "pdf" | "video" | "youtube" | "mic";
+
+export interface NeuralSubmission {
+  source: NeuralSource;
+  file?: File;
+  youtubeUrl?: string;
+}
+
+export interface NeuralEngineResult {
+  title?: string;
+  summary?: string;
+  notes?: string[];
+  questions?: string[];
+}
+
+interface NeuralEngineProps {
+  submission: NeuralSubmission;
+  onClose: () => void;
+  onRetry: () => void;
+  onStatusChange?: (visible: boolean) => void;
+  onProcessingChange?: (processing: boolean) => void;
+}
+
+type EngineStatus = "reading" | "processing" | "complete" | "error" | "cancelled";
+
+const stages = [
+  "Reading your source",
+  "Extracting content",
+  "Understanding key concepts",
+  "Generating study notes",
+  "Preparing revision questions",
+];
+
+export function NeuralEngine({
+  submission,
+  onClose,
+  onRetry,
+  onStatusChange,
+  onProcessingChange,
+}: NeuralEngineProps) {
+  const [status, setStatus] = useState<EngineStatus>("reading");
+  const [readProgress, setReadProgress] = useState(0);
+  const [activeStage, setActiveStage] = useState(0);
+  const [completedStages, setCompletedStages] = useState<number[]>([]);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [result, setResult] = useState<NeuralEngineResult | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef(0);
+
+  useEffect(() => {
+    const runId = ++runIdRef.current;
+    const abortController = new AbortController();
+    abortRef.current = abortController;
+
+    async function runEngine() {
+      try {
+        let body: FormData | string;
+        const headers: Record<string, string> = {};
+
+        if (submission.file) {
+          const bytes = await readFileWithProgress(
+            submission.file,
+            (progress) => {
+              if (runId === runIdRef.current) setReadProgress(progress);
+            },
+            abortController.signal,
+          );
+          if (runId !== runIdRef.current) return;
+
+          setStatus("processing");
+          setReadProgress(100);
+
+          const formData = new FormData();
+          formData.append("source", submission.source);
+          formData.append(
+            "file",
+            new File([bytes], submission.file.name, {
+              type: submission.file.type,
+            }),
+          );
+          body = formData;
+        } else {
+          setStatus("processing");
+          setReadProgress(100);
+          headers["Content-Type"] = "application/json";
+          body = JSON.stringify({
+            source: submission.source,
+            youtubeUrl: submission.youtubeUrl,
+          });
+        }
+
+        const response = await fetch("/api/neural-engine", {
+          method: "POST",
+          headers,
+          body,
+          signal: abortController.signal,
+        });
+
+        if (!response.ok) {
+          const message = await readErrorMessage(response);
+          throw new Error(message);
+        }
+
+        if (!response.body) {
+          throw new Error("The Neural Engine returned no processing events.");
+        }
+
+        await consumeServerEvents(
+          response,
+          (event) => {
+            if (runId !== runIdRef.current) return;
+
+            if (event.stage >= 1 && event.stage <= stages.length) {
+              const stageIndex = event.stage - 1;
+              setActiveStage(stageIndex);
+              setCompletedStages(
+                Array.from({ length: stageIndex }, (_, index) => index),
+              );
+            }
+            if (event.status === "complete" && event.stage) {
+              setCompletedStages(
+                Array.from({ length: event.stage }, (_, index) => index),
+              );
+            }
+          },
+          (engineResult) => {
+            if (runId !== runIdRef.current) return;
+            setResult(engineResult);
+            setCompletedStages(stages.map((_, index) => index));
+            setStatus("complete");
+          },
+        );
+      } catch (error) {
+        if (runId !== runIdRef.current) return;
+        if (abortController.signal.aborted) {
+          setStatus("cancelled");
+          return;
+        }
+        setStatus("error");
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "The Neural Engine could not start.",
+        );
+      }
+    }
+
+    void runEngine();
+
+    return () => {
+      abortController.abort();
+    };
+  }, [submission]);
+
+  useEffect(() => {
+    onStatusChange?.(true);
+    onProcessingChange?.(status === "reading" || status === "processing");
+  }, [onStatusChange, onProcessingChange, status]);
+
+  function cancel() {
+    runIdRef.current += 1;
+    abortRef.current?.abort();
+    setStatus("cancelled");
+  }
+
+  const progress =
+    status === "reading"
+      ? readProgress
+      : status === "complete"
+        ? 100
+        : Math.round((completedStages.length / stages.length) * 100);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 12, scale: 0.985 }}
+      transition={{ duration: 0.28, ease: "easeOut" }}
+      className="relative mx-auto mt-2 max-w-xl overflow-hidden rounded-[22px] border border-violet-200/[0.14] bg-[#0b0b12]/95 p-3.5 shadow-2xl shadow-violet-950/20 backdrop-blur-xl md:p-4"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="absolute left-1/2 top-0 h-20 w-52 -translate-x-1/2 rounded-full bg-violet-400/[0.08] blur-3xl" />
+
+      <div className="relative flex items-center justify-between gap-4">
+        <div>
+          <p className="text-[13px] font-semibold tracking-tight text-white">
+            Neural Engine
+          </p>
+          <p className="mt-0.5 text-xs font-medium text-white/65">
+            {statusMessage(status, activeStage)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={status === "processing" || status === "reading" ? cancel : onClose}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.03] text-white/45 transition-colors hover:border-white/15 hover:text-white"
+          aria-label={
+            status === "processing" || status === "reading"
+              ? "Cancel processing"
+              : "Close Neural Engine"
+          }
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {status === "reading" && (
+          <motion.div
+            key="reading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="relative mt-3 flex flex-col items-center"
+          >
+            <NeuralOrb status={status} />
+            <p className="mt-2 text-sm font-medium text-white/90">
+              Reading your source
+            </p>
+            <div className="mt-2.5 h-[3px] w-full max-w-md overflow-hidden rounded-full bg-white/[0.07]">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400 shadow-[0_0_10px_rgba(103,232,249,0.35)]"
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.15 }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] tabular-nums text-white/55">
+              {progress}% · Preparing the engine
+            </p>
+          </motion.div>
+        )}
+
+        {(status === "processing" || status === "reading") &&
+          status !== "reading" && (
+            <motion.div
+              key="processing"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="relative mt-3"
+            >
+                <div className="mb-2.5 flex flex-col items-center">
+                <NeuralOrb
+                  status={status}
+                  completedStages={completedStages.length}
+                />
+                  <p className="mt-2 text-sm font-semibold text-violet-100">
+                  {stages[activeStage]}
+                </p>
+              </div>
+                <div className="mb-2.5 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.07]">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400 shadow-[0_0_10px_rgba(103,232,249,0.35)]"
+                    animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                />
+              </div>
+              <StageList
+                activeStage={activeStage}
+                completedStages={completedStages}
+              />
+            </motion.div>
+          )}
+
+        {status === "error" && (
+          <motion.div
+            key="error"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative mt-6 rounded-2xl border border-rose-400/15 bg-rose-400/[0.05] p-4"
+          >
+            <div className="flex gap-3">
+              <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+              <div>
+                <p className="text-sm font-medium text-white/90">
+                  We couldn&apos;t process this source
+                </p>
+                <p className="mt-1 text-xs leading-5 text-white/45">
+                  {errorMessage}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={onRetry}
+                className="flex items-center gap-2 rounded-xl bg-violet-400/15 px-4 py-2.5 text-sm font-medium text-violet-100 transition-colors hover:bg-violet-400/20"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl px-4 py-2.5 text-sm text-white/50 transition-colors hover:text-white"
+              >
+                Go back
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {status === "cancelled" && (
+          <motion.div
+            key="cancelled"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative mt-6 flex items-center justify-between rounded-2xl border border-white/8 bg-white/[0.025] p-4"
+          >
+            <p className="text-sm text-white/55">Processing was cancelled.</p>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="text-sm font-medium text-violet-200"
+            >
+              Try again
+            </button>
+          </motion.div>
+        )}
+
+        {status === "complete" && (
+          <motion.div
+            key="complete"
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            className="relative mt-3"
+          >
+            <div className="overflow-hidden rounded-2xl border border-cyan-200/[0.14] bg-gradient-to-br from-violet-400/[0.08] to-cyan-400/[0.05] p-3.5">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.08, duration: 0.35 }}
+                className="flex items-center gap-3"
+              >
+                <NeuralOrb status={status} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-cyan-100">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Study pack ready
+                  </div>
+                  <h3 className="mt-1 truncate text-[15px] font-semibold text-white">
+                    {result?.title || "Your learning results"}
+                  </h3>
+                </div>
+              </motion.div>
+              {result?.summary && (
+                <p className="mt-3 line-clamp-3 text-sm leading-5 text-white/65">
+                  {result.summary}
+                </p>
+              )}
+              {result?.notes && result.notes.length > 0 && (
+                <div className="mt-4 border-t border-white/8 pt-4">
+                  <p className="text-xs font-medium text-white/40">Notes</p>
+                  <ul className="mt-2 space-y-2">
+                    {result.notes.map((note) => (
+                      <li
+                        key={note}
+                        className="flex gap-2 text-sm leading-5 text-white/65"
+                      >
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                        {note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {result?.questions && result.questions.length > 0 && (
+                <div className="mt-4 border-t border-white/8 pt-4">
+                  <p className="text-xs font-medium text-white/40">
+                    Revision questions
+                  </p>
+                  <ol className="mt-2 space-y-2">
+                    {result.questions.map((question, index) => (
+                      <li
+                        key={question}
+                        className="flex gap-2 text-sm leading-5 text-white/65"
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-300/10 text-[10px] text-violet-200">
+                          {index + 1}
+                        </span>
+                        {question}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function NeuralOrb({
+  status,
+  completedStages = 0,
+}: {
+  status: EngineStatus;
+  completedStages?: number;
+}) {
+  const active = status === "reading" || status === "processing";
+  return (
+    <motion.div
+      animate={
+        active
+          ? {
+              scale: [1, 1.055, 1],
+              boxShadow: [
+                "0 0 20px rgba(167,139,250,.16)",
+                "0 0 30px rgba(103,232,249,.24)",
+                "0 0 20px rgba(167,139,250,.16)",
+              ],
+            }
+          : status === "complete"
+            ? {
+                scale: [0.92, 1.05, 1],
+                boxShadow: "0 0 26px rgba(103,232,249,.18)",
+              }
+            : { scale: 1, boxShadow: "0 0 14px rgba(167,139,250,.1)" }
+      }
+      transition={
+        active
+          ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+          : { duration: 0.5, ease: "easeOut" }
+      }
+      className="relative flex h-12 w-12 items-center justify-center rounded-full border border-violet-200/30 bg-[radial-gradient(circle_at_35%_28%,rgba(207,250,254,0.82),rgba(125,211,252,0.34)_18%,rgba(167,139,250,0.42)_52%,rgba(76,29,149,0.30)_72%,transparent_73%)] shadow-[inset_0_1px_8px_rgba(255,255,255,0.38)]"
+    >
+      <span className="absolute inset-[5px] rounded-full border border-white/10" />
+      {status === "complete" ? (
+        <Check className="h-5 w-5 text-white drop-shadow-[0_0_8px_rgba(103,232,249,0.8)]" />
+      ) : (
+        <span className="h-2 w-2 rounded-full bg-white/80 shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+      )}
+      {active && (
+        <>
+          <motion.span
+            key={`sparkle-a-${completedStages}`}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{
+              x: [0, 8, 12],
+              y: [0, -7, -12],
+              scale: [0, 1, 0],
+              opacity: [0, 0.9, 0],
+            }}
+            transition={{ duration: 1.1, repeat: completedStages > 0 ? 1 : Infinity, repeatDelay: 2.4 }}
+            className="absolute right-0 top-1 h-1.5 w-1.5 rounded-full bg-cyan-100"
+          />
+          <motion.span
+            key={`sparkle-b-${completedStages}`}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{
+              x: [0, -7, -10],
+              y: [0, 5, 9],
+              scale: [0, 0.9, 0],
+              opacity: [0, 0.8, 0],
+            }}
+            transition={{ duration: 1.3, repeat: completedStages > 0 ? 1 : Infinity, repeatDelay: 2.8 }}
+            className="absolute bottom-1 left-0 h-1 w-1 rounded-full bg-violet-100"
+          />
+        </>
+      )}
+    </motion.div>
+  );
+}
+
+function StageList({
+  activeStage,
+  completedStages,
+}: {
+  activeStage: number;
+  completedStages: number[];
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+      {stages.map((stage, index) => {
+        const complete = completedStages.includes(index);
+        const active = index === activeStage && !complete;
+
+        return (
+          <div
+            key={stage}
+            className={`flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors sm:text-xs ${
+              active
+                ? "border border-violet-300/25 bg-violet-300/[0.12] font-semibold text-white shadow-[0_0_14px_rgba(167,139,250,0.08)]"
+                : complete
+                  ? "text-white/55"
+                  : "text-white/30"
+            }`}
+          >
+            <div
+              className={`flex h-5 w-5 items-center justify-center rounded-full border ${
+                complete
+                  ? "border-cyan-300/25 bg-cyan-300/10"
+                  : active
+                    ? "border-violet-300/30 bg-violet-300/10"
+                    : "border-white/8"
+              }`}
+            >
+              {complete ? (
+                <motion.span
+                  key={`complete-${index}`}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="relative"
+                >
+                  <Check className="h-3 w-3 text-cyan-200" />
+                  <motion.span
+                    initial={{ scale: 0, x: 0, y: 0, opacity: 1 }}
+                    animate={{ scale: [0, 1, 0], x: 7, y: -7, opacity: [0, 1, 0] }}
+                    transition={{ duration: 0.8 }}
+                    className="absolute -right-1 -top-1 h-1 w-1 rounded-full bg-cyan-100"
+                  />
+                  <motion.span
+                    initial={{ scale: 0, x: 0, y: 0, opacity: 1 }}
+                    animate={{ scale: [0, 0.8, 0], x: -6, y: 5, opacity: [0, 0.9, 0] }}
+                    transition={{ duration: 0.7, delay: 0.08 }}
+                    className="absolute -bottom-1 -left-1 h-0.5 w-0.5 rounded-full bg-violet-100"
+                  />
+                </motion.span>
+              ) : active ? (
+                <motion.span
+                  animate={{ scale: [0.7, 1, 0.7], opacity: [0.5, 1, 0.5] }}
+                  transition={{ duration: 1.4, repeat: Infinity }}
+                  className="h-1.5 w-1.5 rounded-full bg-violet-200"
+                />
+              ) : (
+                <span className="h-1 w-1 rounded-full bg-white/15" />
+              )}
+            </div>
+            {stage}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function statusMessage(status: EngineStatus, activeStage: number) {
+  if (status === "reading") return "Preparing your source";
+  if (status === "processing") return stages[activeStage];
+  if (status === "complete") return "Study pack ready";
+  if (status === "cancelled") return "Stopped safely";
+  return "A little help is needed";
+}
+
+function readFileWithProgress(
+  file: File,
+  onProgress: (progress: number) => void,
+  signal: AbortSignal,
+) {
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(new Error("We couldn't read this file."));
+    reader.onabort = () => reject(new DOMException("Cancelled", "AbortError"));
+
+    const abort = () => reader.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    reader.onloadend = () =>
+      signal.removeEventListener("abort", abort);
+
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function readErrorMessage(response: Response) {
+  try {
+    const data = await response.json();
+    if (typeof data.error === "string") return data.error;
+  } catch {
+    // Fall through to a friendly HTTP error.
+  }
+  return `Processing is unavailable (HTTP ${response.status}).`;
+}
+
+async function consumeServerEvents(
+  response: Response,
+  onStage: (event: { stage: number; status?: string }) => void,
+  onComplete: (result: NeuralEngineResult) => void,
+) {
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const data = await response.json();
+    onComplete(normalizeResult(data));
+    return;
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("The processing stream was closed.");
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() || "";
+    for (const block of blocks) {
+      const event = parseServerEvent(block);
+      if (!event) continue;
+      if (event.type === "stage") onStage(event.data);
+      if (event.type === "complete") onComplete(normalizeResult(event.data));
+    }
+  }
+}
+
+function parseServerEvent(block: string) {
+  let type = "message";
+  let data = "";
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) type = line.slice(6).trim();
+    if (line.startsWith("data:")) data += line.slice(5).trim();
+  }
+  if (!data) return null;
+  try {
+    return { type, data: JSON.parse(data) };
+  } catch {
+    return null;
+  }
+}
+
+function normalizeResult(data: Record<string, unknown>): NeuralEngineResult {
+  return {
+    title: typeof data.title === "string" ? data.title : undefined,
+    summary: typeof data.summary === "string" ? data.summary : undefined,
+    notes: Array.isArray(data.notes)
+      ? data.notes.filter((note): note is string => typeof note === "string")
+      : undefined,
+    questions: Array.isArray(data.questions)
+      ? data.questions.filter(
+          (question): question is string => typeof question === "string",
+        )
+      : undefined,
+  };
+}
