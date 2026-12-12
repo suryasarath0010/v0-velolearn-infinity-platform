@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { MAX_PDF_LABEL } from "@/lib/neural-engine/limits";
 
 export type NeuralSource = "pdf" | "video" | "youtube" | "mic";
 
@@ -591,6 +592,9 @@ async function readErrorMessage(response: Response) {
   } catch {
     // Fall through to a friendly HTTP error.
   }
+  if (response.status === 413) {
+    return `This file is too large. The limit is ${MAX_PDF_LABEL} for now.`;
+  }
   return `Processing is unavailable (HTTP ${response.status}).`;
 }
 
@@ -610,6 +614,7 @@ async function consumeServerEvents(
   if (!reader) throw new Error("The processing stream was closed.");
   const decoder = new TextDecoder();
   let buffer = "";
+  let completed = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -622,8 +627,24 @@ async function consumeServerEvents(
       const event = parseServerEvent(block);
       if (!event) continue;
       if (event.type === "stage") onStage(event.data);
-      if (event.type === "complete") onComplete(normalizeResult(event.data));
+      if (event.type === "error") {
+        throw new Error(
+          typeof event.data.message === "string"
+            ? event.data.message
+            : "Processing failed.",
+        );
+      }
+      if (event.type === "complete") {
+        completed = true;
+        onComplete(normalizeResult(event.data));
+      }
     }
+  }
+
+  if (!completed) {
+    throw new Error(
+      "The connection closed before your study pack was ready. Please try again.",
+    );
   }
 }
 
