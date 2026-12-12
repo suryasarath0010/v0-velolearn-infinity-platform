@@ -1,188 +1,110 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Command,
-  Database,
-  MessageCircle,
-  Users,
-  Store,
-  ChevronLeft,
-  Sparkles,
-} from "lucide-react";
+import { Command, FileText, MessageCircle, Sparkles, Maximize2 } from "lucide-react";
 
-export type NavView = "dashboard" | "vault" | "chat" | "lounge" | "bazaar";
+export type NavView = "dashboard" | "sources" | "chat";
 
-interface SidebarProps {
-  focusMode: boolean;
-  onToggleFocusMode: () => void;
-  activeView: NavView;
-  onViewChange: (view: NavView) => void;
-}
-
-const navItems: { icon: typeof Command; label: string; view: NavView; description: string }[] = [
-  {
-    icon: Command,
-    label: "Dashboard",
-    view: "dashboard",
-    description: "Command center",
-  },
-  {
-    icon: Database,
-    label: "The Vault",
-    view: "vault",
-    description: "Your files",
-  },
-  {
-    icon: MessageCircle,
-    label: "AI Chat",
-    view: "chat",
-    description: "Personal learning companion",
-  },
-  {
-    icon: Users,
-    label: "The Lounge",
-    view: "lounge",
-    description: "Social hub",
-  },
-  {
-    icon: Store,
-    label: "The Bazaar",
-    view: "bazaar",
-    description: "Marketplace",
-  },
+const navItems: {
+  icon: typeof Command;
+  label: string;
+  view: NavView;
+  description: string;
+}[] = [
+  { icon: Command, label: "Overview", view: "dashboard", description: "What works today" },
+  { icon: FileText, label: "Sources", view: "sources", description: "Read a PDF" },
+  { icon: MessageCircle, label: "AI Chat", view: "chat", description: "Prototype workspace" },
 ];
 
-export function Sidebar({ focusMode, onToggleFocusMode, activeView, onViewChange }: SidebarProps) {
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+interface SidebarContentProps {
+  activeView: NavView;
+  onViewChange: (view: NavView) => void;
+  onToggleFocusMode?: () => void;
+}
 
+/** Shared by the desktop sidebar and the mobile drawer. */
+export function SidebarContent({
+  activeView,
+  onViewChange,
+  onToggleFocusMode,
+}: SidebarContentProps) {
   return (
-    <AnimatePresence>
-      {!focusMode && (
-        <motion.aside
-          initial={{ x: -288, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: -288, opacity: 0 }}
-          transition={{ type: "spring", damping: 25, stiffness: 200 }}
-          className="fixed left-0 top-0 z-40 h-screen w-72 border-r border-white/10 bg-[#000000] backdrop-blur-3xl"
-        >
-          {/* Logo */}
-          <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
-            <div className="relative h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 p-[1px]">
-              <div className="flex h-full w-full items-center justify-center rounded-xl bg-black">
-                <Sparkles className="h-5 w-5 text-cyan-400" />
-              </div>
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-white">
-                VeloLearn<span className="text-cyan-400">AI</span>
-              </h1>
-              <p className="text-xs text-white/40">Cognitive OS v2.0</p>
-            </div>
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
+        <div className="relative h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 p-[1px]">
+          <div className="flex h-full w-full items-center justify-center rounded-xl bg-black">
+            <Sparkles className="h-5 w-5 text-cyan-400" />
           </div>
+        </div>
+        <div>
+          <p className="text-lg font-bold tracking-tight text-white">
+            VeloLearn<span className="text-cyan-400">AI</span>
+          </p>
+          <p className="text-xs text-white/40">Learn anything. Understand everything.</p>
+        </div>
+      </div>
 
-          {/* Active Scholars Counter */}
-          <div className="mx-4 mt-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-cyan-500/10 to-purple-500/10 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              <span className="text-sm font-medium text-white">12,847</span>
-            </div>
-            <span className="text-xs text-white/40">Active Scholars</span>
-          </div>
-
-          {/* Navigation */}
-          <nav className="mt-4 flex flex-col gap-1 p-4">
-            {navItems.map((item) => (
-              <motion.button
-                key={item.label}
-                onClick={() => onViewChange(item.view)}
-                onMouseEnter={() => setHoveredItem(item.label)}
-                onMouseLeave={() => setHoveredItem(null)}
-                whileHover={{ x: 4 }}
-                className={`group relative flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all duration-300 ${
-                  activeView === item.view
-                    ? "bg-gradient-to-r from-cyan-500/10 to-purple-500/10 text-white"
-                    : "text-white/60 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {/* Active indicator */}
-                {activeView === item.view && (
-                  <motion.div
-                    layoutId="activeIndicator"
-                    className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-cyan-400 to-purple-600"
-                  />
-                )}
-
-                <item.icon
-                  className={`h-5 w-5 transition-colors ${
-                    activeView === item.view
-                      ? "text-cyan-400"
-                      : "text-white/40 group-hover:text-cyan-400"
-                  }`}
-                />
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">{item.label}</span>
-                  <span className="text-xs text-white/30">
-                    {item.description}
-                  </span>
-                </div>
-
-                {/* Notification badges for social features */}
-                {item.view === "lounge" && (
-                  <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 text-xs font-bold text-black">
-                    3
-                  </span>
-                )}
-                {item.view === "bazaar" && (
-                  <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-purple-500 text-xs font-bold text-white">
-                    5
-                  </span>
-                )}
-
-                {/* Hover glow */}
-                {hoveredItem === item.label && activeView !== item.view && (
-                  <motion.div
-                    layoutId="hoverGlow"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-cyan-500/5 to-purple-500/5"
-                  />
-                )}
-              </motion.button>
-            ))}
-          </nav>
-
-          {/* Verified Expert Badge */}
-          <div className="mx-4 mt-auto rounded-xl border border-white/10 bg-white/5 p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-r from-cyan-500/20 to-purple-500/20">
-                <Sparkles className="h-4 w-4 text-cyan-400" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-white">Verified Expert</p>
-                <p className="text-xs text-white/40">Level 3 Scholar</p>
-              </div>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-cyan-400 to-purple-600" />
-            </div>
-            <p className="mt-1 text-xs text-white/40">2,450 / 3,000 XP to Level 4</p>
-          </div>
-
-          {/* Focus Mode Toggle */}
-          <div className="border-t border-white/10 p-4">
+      <nav aria-label="Dashboard" className="flex-1 space-y-1 px-4 py-6">
+        {navItems.map((item) => {
+          const active = item.view === activeView;
+          return (
             <button
-              onClick={onToggleFocusMode}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm text-white/60 transition-all hover:bg-white/10 hover:text-white"
+              key={item.view}
+              type="button"
+              onClick={() => onViewChange(item.view)}
+              aria-current={active ? "page" : undefined}
+              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                active
+                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                  : "border-transparent text-white/60 hover:bg-white/5 hover:text-white"
+              }`}
             >
-              <ChevronLeft className="h-4 w-4" />
-              <span>Focus Mode</span>
+              <item.icon className="h-5 w-5 shrink-0" />
+              <span>
+                <span className="block text-sm font-medium">{item.label}</span>
+                <span className="block text-xs text-white/35">{item.description}</span>
+              </span>
             </button>
-          </div>
-        </motion.aside>
-      )}
-    </AnimatePresence>
+          );
+        })}
+      </nav>
+
+      <div className="space-y-3 border-t border-white/10 p-4">
+        <div className="rounded-xl border border-amber-200/15 bg-amber-300/[0.05] p-3 text-xs leading-5 text-amber-100/75">
+          <p className="font-semibold text-amber-100">Prototype workspace</p>
+          No accounts yet, and no AI service is connected. Nothing you do here
+          is saved on a server.
+        </div>
+        {onToggleFocusMode && (
+          <button
+            type="button"
+            onClick={onToggleFocusMode}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-white/50 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <Maximize2 className="h-4 w-4" />
+            Focus mode
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface SidebarProps extends SidebarContentProps {
+  focusMode: boolean;
+}
+
+/** Fixed desktop sidebar (large screens only). */
+export function Sidebar({ focusMode, ...rest }: SidebarProps) {
+  return (
+    <aside
+      aria-label="Sidebar"
+      aria-hidden={focusMode}
+      inert={focusMode}
+      className={`fixed left-0 top-0 z-40 hidden h-dvh w-72 border-r border-white/10 bg-black transition-transform duration-300 lg:block ${
+        focusMode ? "-translate-x-full" : "translate-x-0"
+      }`}
+    >
+      <SidebarContent {...rest} />
+    </aside>
   );
 }

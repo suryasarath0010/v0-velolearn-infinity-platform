@@ -1,0 +1,144 @@
+import { test, expect, type Page } from "@playwright/test";
+import path from "node:path";
+
+const fixture = (name: string) => path.join(__dirname, "fixtures", name);
+
+async function noSideScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe("landing page", () => {
+  test("loads with honest copy and working links", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    await expect(page).toHaveTitle(/VeloLearn/);
+    await expect(page).not.toHaveTitle(/Cognitive Engineering/);
+    const body = await page.locator("body").innerText();
+    for (const banned of ["Harvard", "Stanford", "millions of students"]) {
+      expect(body).not.toContain(banned);
+    }
+    await expect(page.locator('a[href="/signup"]').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  for (const [name, width, height] of [
+    ["desktop", 1440, 900],
+    ["tablet", 768, 1024],
+    ["phone", 390, 844],
+  ] as const) {
+    test(`no sideways scroll on ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await noSideScroll(page);
+    });
+  }
+});
+
+test.describe("dashboard", () => {
+  test("shows an honest overview with no fake statistics", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "What works today" })).toBeVisible();
+    const body = await page.locator("body").innerText();
+    for (const fake of [
+      "2,847",
+      "12,847",
+      "Level 3 Scholar",
+      "Organic Chemistry",
+      "Quantum Mechanics",
+      "Cognitive OS",
+    ]) {
+      expect(body).not.toContain(fake);
+    }
+    await expect(page.getByTestId("activity-empty")).toBeVisible();
+  });
+
+  test("phone layout: menu drawer works and nothing scrolls sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+    await noSideScroll(page);
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await page.getByRole("button", { name: /Sources/ }).click();
+    await expect(page.getByRole("heading", { name: "Sources", level: 1 })).toBeVisible();
+    await noSideScroll(page);
+  });
+
+  test("desktop layout: sidebar visible, no sideways scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("navigation", { name: "Dashboard" })).toBeVisible();
+    await noSideScroll(page);
+  });
+});
+
+test.describe("AI chat prototype", () => {
+  test("is labelled as local prototype data and works", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /AI Chat/ }).first().click();
+    await expect(page.getByTestId("local-data-note")).toContainText("Local prototype data");
+    await page.getByLabel("Message VeloLearn AI").fill("Explain photosynthesis");
+    await page.getByLabel("Send message").click();
+    await expect(page.getByText(/no real AI request was sent/i).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+});
+
+test.describe("PDF flow in Sources", () => {
+  async function openSources(page: Page) {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /Sources/ }).first().click();
+  }
+
+  test("reads a real PDF and does not claim AI notes", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    const result = page.getByTestId("extraction-result");
+    await expect(result).toBeVisible({ timeout: 20_000 });
+    await expect(result).toContainText(/\d+ pages? · [\d,]+ words read/);
+    await expect(result).toContainText("AI study notes aren't available yet");
+    await expect(page.getByText("Document read").first()).toBeVisible();
+    await expect(page.getByText("Study pack ready")).toHaveCount(0);
+  });
+
+  test("scanned PDF gives a clear error and can retry", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("scanned.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByText(/no selectable text/i)).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByRole("button", { name: "Read this PDF" })).toBeVisible();
+  });
+
+  test("rejects non-PDF, empty and oversize files before upload", async ({ page }) => {
+    await openSources(page);
+    const input = page.getByTestId("pdf-input");
+    await input.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
+    await expect(page.getByTestId("source-error")).toContainText("PDF");
+    await input.setInputFiles({ name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+    await expect(page.getByTestId("source-error")).toContainText("empty");
+    await input.setInputFiles({
+      name: "big.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(5 * 1024 * 1024, 1),
+    });
+    await expect(page.getByTestId("source-error")).toContainText("too large");
+    await expect(page.getByRole("button", { name: "Read this PDF" })).toBeDisabled();
+  });
+
+  test("server rejects a fake PDF with a clear message", async ({ request }) => {
+    const res = await request.post("/api/neural-engine", {
+      multipart: {
+        source: "pdf",
+        file: { name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf at all") },
+      },
+    });
+    expect(res.status()).toBe(415);
+    expect(res.headers()["cache-control"]).toContain("no-store");
+  });
+});

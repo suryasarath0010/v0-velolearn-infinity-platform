@@ -33,7 +33,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { SOCRATIC_GHOST_PERSONA } from "@/components/dashboard/socratic-ghost";
 
 export type ChatMode = "general" | "study" | "socratic" | "simple";
 
@@ -88,7 +87,7 @@ const modes: {
     id: "socratic",
     label: "Socratic",
     shortLabel: "Socratic",
-    description: SOCRATIC_GHOST_PERSONA.modeDescription,
+    description: "Learn through questions, assumptions, evidence and discovery",
     icon: Sparkles,
   },
   {
@@ -265,6 +264,14 @@ function HistoryList({
           <Plus className="h-4 w-4" />
         </Button>
       </div>
+
+      <p
+        data-testid="local-data-note"
+        className="border-b border-white/10 px-4 py-2.5 text-[11px] leading-4 text-amber-200/70"
+      >
+        Local prototype data: chats are saved only in this browser, not on a
+        server or in an account. Don&apos;t enter private information.
+      </p>
 
       <ScrollArea className="flex-1">
         <div className="p-3">
@@ -574,7 +581,7 @@ export function AIChatWorkspace() {
     modes.find((mode) => mode.id === activeConversation.mode) || modes[0];
 
   return (
-    <div className="flex h-[calc(100vh-72px-80px)] min-h-[560px] overflow-hidden bg-[#050505] md:h-[calc(100vh-80px-80px)]">
+    <div className="flex h-[calc(100dvh-72px)] min-h-[480px] overflow-hidden bg-[#050505]">
       <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-black/40 md:flex">
         <HistoryList
           conversations={conversations}

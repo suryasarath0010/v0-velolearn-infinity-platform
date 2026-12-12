@@ -20,6 +20,13 @@ export class AiNotConfiguredError extends Error {
   }
 }
 
+// True only once a real AI provider is wired into generateStudyPack().
+// While this is false the Neural Engine reports just what it genuinely did:
+// it read the document. It never pretends to have written notes.
+export function isAiConfigured(): boolean {
+  return false;
+}
+
 export async function generateStudyPack(
   _documentText: string,
   _signal: AbortSignal,

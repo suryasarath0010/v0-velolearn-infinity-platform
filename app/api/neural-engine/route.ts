@@ -2,6 +2,7 @@ import { extractText, getDocumentProxy, getMeta } from "unpdf";
 import {
   AiNotConfiguredError,
   generateStudyPack,
+  isAiConfigured,
 } from "@/lib/neural-engine/ai";
 import {
   MAX_PDF_BYTES,
@@ -150,6 +151,23 @@ export async function POST(request: Request) {
           return;
         }
         send("stage", { stage: 2, status: "complete" });
+
+        // Without an AI service we stop here and report only what is true:
+        // the document was read. No notes, summary or questions are invented.
+        if (!isAiConfigured()) {
+          const flat = text.replace(/\s+/g, " ").trim();
+          const PREVIEW_CHARS = 2000;
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction: {
+              pages: totalPages,
+              words: wordCount,
+              preview: flat.slice(0, PREVIEW_CHARS),
+              truncated: flat.length > PREVIEW_CHARS,
+            },
+          });
+          return;
+        }
 
         // Stages 3-5 need an AI service.
         send("stage", { stage: 3 });

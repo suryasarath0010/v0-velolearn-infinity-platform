@@ -1,260 +1,185 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sidebar, NavView } from "@/components/dashboard/sidebar";
+import { useState, useSyncExternalStore } from "react";
+import { Sidebar, SidebarContent, type NavView } from "@/components/dashboard/sidebar";
 import { Header } from "@/components/dashboard/header";
-import { TurboEngineCards } from "@/components/dashboard/turbo-engine-cards";
-import { NeuralDecayCards } from "@/components/dashboard/neural-decay-card";
 import { AIChatWorkspace } from "@/components/dashboard/ai-chat-workspace";
-import { AudioAlchemize } from "@/components/dashboard/audio-alchemize";
+import { SourcesPanel } from "@/components/dashboard/sources-panel";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
-import { TheLounge } from "@/components/dashboard/the-lounge";
-import { TheBazaar } from "@/components/dashboard/the-bazaar";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
-import { BarChart3, Brain, Zap, Target, FileText, Video, Mic } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { CheckCircle2, Clock, MinusCircle } from "lucide-react";
+
+type Status = "working" | "prototype" | "not-connected" | "soon";
+
+const statusItems: { label: string; detail: string; status: Status }[] = [
+  { label: "PDF text reading", detail: "Upload a PDF in Sources and see the text VeloLearn extracts.", status: "working" },
+  { label: "AI chat workspace", detail: "The interface works. Replies are placeholders, not real AI.", status: "prototype" },
+  { label: "AI study notes, summaries and questions", detail: "Needs an AI service to be connected first.", status: "not-connected" },
+  { label: "Accounts and saved data", detail: "Not built yet. Nothing is stored on a server.", status: "not-connected" },
+  { label: "YouTube, video and audio sources", detail: "Planned.", status: "soon" },
+];
+
+const statusStyle: Record<Status, { text: string; className: string; icon: typeof Clock }> = {
+  working: { text: "Working", className: "text-emerald-300 border-emerald-300/30 bg-emerald-300/10", icon: CheckCircle2 },
+  prototype: { text: "Prototype", className: "text-amber-200 border-amber-200/30 bg-amber-300/10", icon: Clock },
+  "not-connected": { text: "Not connected", className: "text-white/60 border-white/15 bg-white/5", icon: MinusCircle },
+  soon: { text: "Coming soon", className: "text-white/50 border-white/10 bg-white/[0.03]", icon: Clock },
+};
+
+const titles: Record<NavView, { title: string; subtitle: string }> = {
+  dashboard: { title: "Overview", subtitle: "An honest view of what works today" },
+  sources: { title: "Sources", subtitle: "Bring in something to learn from" },
+  chat: { title: "AI Chat", subtitle: "Prototype workspace" },
+};
+
+function readChatCount(): number | null {
+  try {
+    const raw = window.localStorage.getItem("velolearn.ai-chat.conversations.v1");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return null;
+  }
+}
+
+// Read-only count of chats stored in this browser. Never sent anywhere.
+function useLocalChatCount(): number | null {
+  return useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("storage", notify);
+      return () => window.removeEventListener("storage", notify);
+    },
+    readChatCount,
+    () => null,
+  );
+}
 
 export default function Dashboard() {
   const [focusMode, setFocusMode] = useState(false);
   const [bionicEnabled, setBionicEnabled] = useState(false);
   const [activeView, setActiveView] = useState<NavView>("dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const chatCount = useLocalChatCount();
 
-  const stats = [
-    { label: "Knowledge Nodes", value: "2,847", icon: Brain, change: "+124" },
-    { label: "Memory Retention", value: "78%", icon: BarChart3, change: "+5%" },
-    { label: "Active Streaks", value: "12 days", icon: Zap, change: "+1" },
-    { label: "Learning Goals", value: "8/10", icon: Target, change: "+2" },
-  ];
+  function changeView(view: NavView) {
+    setActiveView(view);
+    setMenuOpen(false);
+  }
 
-  const vaultFiles = [
-    { name: "Organic Chemistry Notes", type: "pdf", size: "2.4 MB", date: "2 hours ago" },
-    { name: "Linear Algebra Lecture", type: "video", size: "156 MB", date: "Yesterday" },
-    { name: "CS50 Week 4 Summary", type: "doc", size: "847 KB", date: "3 days ago" },
-    { name: "Biology Podcast", type: "audio", size: "34 MB", date: "1 week ago" },
-  ];
-
-  const getFileIcon = (type: string) => {
-    switch (type) {
-      case "pdf": return FileText;
-      case "video": return Video;
-      case "audio": return Mic;
-      default: return FileText;
-    }
-  };
+  const bionic = (text: string) => (bionicEnabled ? applyBionicReading(text) : text);
 
   return (
-    <div className="relative min-h-screen bg-[#000000] film-grain">
-      {/* Background effects */}
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[#000000]" />
+    <div className="relative min-h-dvh overflow-x-hidden bg-black film-grain">
+      <div className="fixed inset-0 -z-10" aria-hidden="true">
+        <div className="absolute inset-0 bg-black" />
         <div
           className="gradient-blob absolute -left-1/4 -top-1/4 h-[600px] w-[600px] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, transparent 70%)",
-          }}
+          style={{ background: "radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, transparent 70%)" }}
         />
         <div
           className="gradient-blob absolute -bottom-1/4 -right-1/4 h-[600px] w-[600px] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(138, 43, 226, 0.1) 0%, transparent 70%)",
-            animationDelay: "4s",
-          }}
+          style={{ background: "radial-gradient(circle, rgba(138, 43, 226, 0.1) 0%, transparent 70%)", animationDelay: "4s" }}
         />
       </div>
 
-      {/* Mouse tracking glow */}
       <MouseGlow />
 
-      {/* Sidebar */}
       <Sidebar
         focusMode={focusMode}
         onToggleFocusMode={() => setFocusMode(true)}
         activeView={activeView}
-        onViewChange={setActiveView}
+        onViewChange={changeView}
       />
 
-      {/* Main content */}
-      <motion.main
-        animate={{
-          marginLeft: focusMode ? 0 : 288,
-        }}
-        transition={{ type: "spring", damping: 25, stiffness: 200 }}
-        className="min-h-screen pb-24"
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-72 border-white/10 bg-black p-0 text-white">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Navigation</SheetTitle>
+          </SheetHeader>
+          <SidebarContent activeView={activeView} onViewChange={changeView} />
+        </SheetContent>
+      </Sheet>
+
+      <main
+        className={`min-h-dvh min-w-0 transition-[margin] duration-300 ${
+          focusMode ? "lg:ml-0" : "lg:ml-72"
+        }`}
       >
-        {/* Header */}
         <Header
           bionicEnabled={bionicEnabled}
-          onBionicToggle={() => setBionicEnabled(!bionicEnabled)}
+          onBionicToggle={() => setBionicEnabled((v) => !v)}
           focusMode={focusMode}
           onExitFocusMode={() => setFocusMode(false)}
-          title={
-            activeView === "chat"
-              ? "AI Companion"
-              : activeView === "vault"
-                ? "The Vault"
-                : activeView === "lounge"
-                  ? "The Lounge"
-                  : activeView === "bazaar"
-                    ? "The Bazaar"
-                    : "Command Center"
-          }
-          subtitle={
-            activeView === "chat"
-              ? "Your personal learning workspace"
-              : undefined
-          }
+          onOpenMenu={() => setMenuOpen(true)}
+          title={titles[activeView].title}
+          subtitle={titles[activeView].subtitle}
         />
 
-        {/* Dynamic Content based on Active View */}
-        <AnimatePresence mode="wait">
-          {activeView === "dashboard" && (
-            <motion.div
-              key="dashboard"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="p-6"
-            >
-              {/* Stats cards */}
-              <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {stats.map((stat, index) => (
-                  <motion.div
-                    key={stat.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/10"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-sm text-white/40">
-                          {bionicEnabled
-                            ? applyBionicReading(stat.label)
-                            : stat.label}
-                        </p>
-                        <p className="mt-1 text-3xl font-bold text-white">
-                          {stat.value}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-gradient-to-br from-cyan-500/10 to-purple-500/10 p-3">
-                        <stat.icon className="h-5 w-5 text-cyan-400" />
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-center gap-1 text-sm text-emerald-400">
-                      <span>{stat.change}</span>
-                      <span className="text-white/30">this week</span>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Turbo Engine Cards */}
-              <section className="mb-8">
-                <div className="mb-4">
-                  <h2 className="text-xl font-bold text-white">
-                    {bionicEnabled
-                      ? applyBionicReading("Turbo Engine Ingestion")
-                      : "Turbo Engine Ingestion"}
-                  </h2>
-                  <p className="text-sm text-white/40">
-                    {bionicEnabled
-                      ? applyBionicReading(
-                          "Transform any content into structured knowledge."
-                        )
-                      : "Transform any content into structured knowledge."}
-                  </p>
-                </div>
-                <TurboEngineCards />
-              </section>
-
-              {/* Neural Decay Visualizer */}
-              <section>
-                <NeuralDecayCards />
-              </section>
-            </motion.div>
-          )}
-
-          {activeView === "vault" && (
-            <motion.div
-              key="vault"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="p-6"
-            >
-              <div className="mb-6">
-                <h1 className="text-2xl font-bold text-white">The Vault</h1>
-                <p className="text-white/40">Your knowledge backup</p>
-              </div>
-
-              <div className="grid gap-4">
-                {vaultFiles.map((file, index) => {
-                  const FileIcon = getFileIcon(file.type);
+        {activeView === "dashboard" && (
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+            <section aria-labelledby="status-heading">
+              <h2 id="status-heading" className="text-2xl font-bold text-white">
+                {bionic("What works today")}
+              </h2>
+              <p className="mt-1 text-sm text-white/50">
+                VeloLearn is being built in the open. This list shows what is real, what is a
+                prototype, and what isn&apos;t available yet.
+              </p>
+              <ul className="mt-5 space-y-3">
+                {statusItems.map((item) => {
+                  const s = statusStyle[item.status];
                   return (
-                    <motion.div
-                      key={file.name}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 }}
-                      className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-all hover:border-white/20 hover:bg-white/10"
+                    <li
+                      key={item.label}
+                      className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500/20 to-purple-500/20">
-                        <FileIcon className="h-6 w-6 text-cyan-400" />
+                      <div>
+                        <p className="text-sm font-medium text-white">{bionic(item.label)}</p>
+                        <p className="mt-0.5 text-xs text-white/45">{item.detail}</p>
                       </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-white">{file.name}</p>
-                        <p className="text-sm text-white/40">{file.size}</p>
-                      </div>
-                      <p className="text-sm text-white/30">{file.date}</p>
-                    </motion.div>
+                      <span
+                        className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${s.className}`}
+                      >
+                        <s.icon className="h-3.5 w-3.5" />
+                        {s.text}
+                      </span>
+                    </li>
                   );
                 })}
+              </ul>
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="text-sm font-medium text-white/80">Your activity</p>
+              <p className="mt-1 text-sm text-white/45" data-testid="activity-empty">
+                {chatCount && chatCount > 0
+                  ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"} stored only in this browser.`
+                  : "Nothing yet. Streaks, progress and goals will appear here once accounts exist and you start learning."}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => changeView("sources")}
+                  className="rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 px-5 py-2 text-sm font-semibold text-black"
+                >
+                  Read a PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeView("chat")}
+                  className="rounded-full border border-white/15 px-5 py-2 text-sm text-white/80 hover:text-white"
+                >
+                  Open the chat prototype
+                </button>
               </div>
-            </motion.div>
-          )}
+            </section>
+          </div>
+        )}
 
-          {activeView === "chat" && (
-            <motion.div
-              key="chat"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="px-0"
-            >
-              <AIChatWorkspace />
-            </motion.div>
-          )}
-
-          {activeView === "lounge" && (
-            <motion.div
-              key="lounge"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="h-[calc(100vh-80px)]"
-            >
-              <TheLounge />
-            </motion.div>
-          )}
-
-          {activeView === "bazaar" && (
-            <motion.div
-              key="bazaar"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="h-[calc(100vh-80px)]"
-            >
-              <TheBazaar />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.main>
-
-      {/* Audio Alchemize Footer */}
-      <AudioAlchemize />
+        {activeView === "sources" && <SourcesPanel />}
+        {activeView === "chat" && <AIChatWorkspace />}
+      </main>
     </div>
   );
 }

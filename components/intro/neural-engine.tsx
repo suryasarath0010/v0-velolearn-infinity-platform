@@ -19,7 +19,15 @@ export interface NeuralSubmission {
   youtubeUrl?: string;
 }
 
+export interface NeuralEngineExtraction {
+  pages: number;
+  words: number;
+  preview: string;
+  truncated: boolean;
+}
+
 export interface NeuralEngineResult {
+  extraction?: NeuralEngineExtraction;
   title?: string;
   summary?: string;
   notes?: string[];
@@ -139,7 +147,13 @@ export function NeuralEngine({
           (engineResult) => {
             if (runId !== runIdRef.current) return;
             setResult(engineResult);
-            setCompletedStages(stages.map((_, index) => index));
+            // Only mark the steps that really ran. A document that was just
+            // read (no AI) completes steps 1 and 2 and nothing else.
+            setCompletedStages(
+              engineResult.extraction
+                ? [0, 1]
+                : stages.map((_, index) => index),
+            );
             setStatus("complete");
           },
         );
@@ -179,7 +193,7 @@ export function NeuralEngine({
   const progress =
     status === "reading"
       ? readProgress
-      : status === "complete"
+      : status === "complete" && !result?.extraction
         ? 100
         : Math.round((completedStages.length / stages.length) * 100);
 
@@ -201,7 +215,7 @@ export function NeuralEngine({
             Neural Engine
           </p>
           <p className="mt-0.5 text-xs font-medium text-white/65">
-            {statusMessage(status, activeStage)}
+            {statusMessage(status, activeStage, Boolean(result?.extraction))}
           </p>
         </div>
         <button
@@ -351,13 +365,45 @@ export function NeuralEngine({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs font-semibold text-cyan-100">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Study pack ready
+                    {result?.extraction ? "Document read" : "Study pack ready"}
                   </div>
                   <h3 className="mt-1 truncate text-[15px] font-semibold text-white">
                     {result?.title || "Your learning results"}
                   </h3>
                 </div>
               </motion.div>
+              {result?.extraction && (
+                <div data-testid="extraction-result" className="mt-3">
+                  <p className="text-xs text-white/55">
+                    {result.extraction.pages}{" "}
+                    {result.extraction.pages === 1 ? "page" : "pages"} ·{" "}
+                    {result.extraction.words.toLocaleString("en")} words read
+                  </p>
+                  <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
+                    AI study notes aren&apos;t available yet. VeloLearn has not
+                    created any notes, summary or questions from this
+                    document. Below is the text we extracted, so you can check
+                    it was read correctly.
+                  </p>
+                  <p className="mt-3 text-xs font-medium text-white/40">
+                    Extracted text{result.extraction.truncated ? " (first part)" : ""}
+                  </p>
+                  <div
+                    tabIndex={0}
+                    aria-label="Extracted text preview"
+                    className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-white/10 bg-black/30 p-3 text-xs leading-5 text-white/70"
+                  >
+                    {result.extraction.preview}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-white/80 transition-colors hover:border-cyan-300/40 hover:text-white"
+                  >
+                    Read another PDF
+                  </button>
+                </div>
+              )}
               {result?.summary && (
                 <p className="mt-3 line-clamp-3 text-sm leading-5 text-white/65">
                   {result.summary}
@@ -551,10 +597,15 @@ function StageList({
   );
 }
 
-function statusMessage(status: EngineStatus, activeStage: number) {
+function statusMessage(
+  status: EngineStatus,
+  activeStage: number,
+  documentOnly = false,
+) {
   if (status === "reading") return "Preparing your source";
   if (status === "processing") return stages[activeStage];
-  if (status === "complete") return "Study pack ready";
+  if (status === "complete")
+    return documentOnly ? "Document read" : "Study pack ready";
   if (status === "cancelled") return "Stopped safely";
   return "A little help is needed";
 }
@@ -663,9 +714,28 @@ function parseServerEvent(block: string) {
   }
 }
 
+function parseExtraction(value: unknown): NeuralEngineExtraction | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  if (
+    typeof v.pages !== "number" ||
+    typeof v.words !== "number" ||
+    typeof v.preview !== "string"
+  ) {
+    return undefined;
+  }
+  return {
+    pages: v.pages,
+    words: v.words,
+    preview: v.preview,
+    truncated: v.truncated === true,
+  };
+}
+
 function normalizeResult(data: Record<string, unknown>): NeuralEngineResult {
   return {
     title: typeof data.title === "string" ? data.title : undefined,
+    extraction: parseExtraction(data.extraction),
     summary: typeof data.summary === "string" ? data.summary : undefined,
     notes: Array.isArray(data.notes)
       ? data.notes.filter((note): note is string => typeof note === "string")
