@@ -17,10 +17,12 @@ import {
   NeuralEngine,
   type NeuralSubmission,
 } from "@/components/intro/neural-engine";
+import { MAX_PDF_BYTES, MAX_PDF_LABEL } from "@/lib/neural-engine/limits";
 
 const sources = [
   {
     id: "pdf",
+    available: true,
     icon: FileText,
     label: "PDF / Documents",
     description: "A whole document, made clear",
@@ -31,6 +33,7 @@ const sources = [
   },
   {
     id: "video",
+    available: false,
     icon: Video,
     label: "Video",
     description: "A lecture, ready to unpack",
@@ -41,6 +44,7 @@ const sources = [
   },
   {
     id: "youtube",
+    available: false,
     icon: Youtube,
     label: "YouTube",
     description: "Just paste the video link",
@@ -51,6 +55,7 @@ const sources = [
   },
   {
     id: "mic",
+    available: false,
     icon: Mic,
     label: "Audio / Recordings",
     description: "Turn a voice memo into notes",
@@ -88,6 +93,14 @@ export function HeroIntro({
   function submitSource() {
     setValidationError("");
 
+    const chosenSource = sources.find((source) => source.id === activeSource);
+    if (chosenSource && !chosenSource.available) {
+      setValidationError(
+        `${chosenSource.label} isn't available yet. PDF documents work today.`,
+      );
+      return;
+    }
+
     if (activeSource === "youtube") {
       try {
         const url = new URL(youtubeUrl);
@@ -115,6 +128,13 @@ export function HeroIntro({
           : activeSource === "video"
             ? "Choose a video before starting."
             : "Choose an audio recording before starting.",
+      );
+      return;
+    }
+
+    if (activeSource === "pdf" && selectedFile.size > MAX_PDF_BYTES) {
+      setValidationError(
+        `This PDF is too large. The limit is ${MAX_PDF_LABEL} for now.`,
       );
       return;
     }
@@ -165,8 +185,9 @@ export function HeroIntro({
             transition={{ duration: 0.6, delay: 0.2 }}
             className="mx-auto mt-6 max-w-2xl text-pretty text-center text-lg text-white/60 md:text-xl"
           >
-            VeloLearn turns lecture recordings, PDFs, and YouTube videos into
-            best-in-class notes, flashcards, and quizzes in seconds.
+            VeloLearn is an AI learning companion that helps you understand,
+            organise and revise what you learn. Start with a PDF today, with
+            video, YouTube and audio on the way.
           </motion.p>
         )}
       </AnimatePresence>
@@ -237,6 +258,11 @@ export function HeroIntro({
                   >
                     {source.description}
                   </span>
+                  {!source.available && (
+                    <span className="mt-2 inline-block rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/45">
+                      Coming soon
+                    </span>
+                  )}
                 </div>
               </button>
             ))}

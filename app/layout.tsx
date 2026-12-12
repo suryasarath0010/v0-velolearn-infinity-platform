@@ -7,8 +7,8 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'VeloLearn AI | Cognitive Engineering Platform',
-  description: 'Transform lectures into mastery. AI-powered learning with neural sync, audio synthesis, Socratic tutoring, and 3D knowledge graphs.',
+  title: 'VeloLearn | Learn anything. Understand everything.',
+  description: 'An AI learning companion that helps anyone understand, organise and revise what they learn.',
   generator: 'VeloLearn AI',
   icons: {
     icon: [

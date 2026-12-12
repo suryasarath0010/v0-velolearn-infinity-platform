@@ -1,0 +1,202 @@
+import { extractText, getDocumentProxy, getMeta } from "unpdf";
+import {
+  AiNotConfiguredError,
+  generateStudyPack,
+} from "@/lib/neural-engine/ai";
+import {
+  MAX_PDF_BYTES,
+  MAX_PDF_LABEL,
+  MAX_PDF_PAGES,
+} from "@/lib/neural-engine/limits";
+
+// This route reads files, so it must run on the Node.js runtime and must never
+// be cached (every request is different and may contain someone's study notes).
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+// Room for the form wrapper around the file itself.
+const MAX_BODY_BYTES = MAX_PDF_BYTES + 512 * 1024;
+
+function jsonError(message: string, status: number) {
+  return Response.json(
+    { error: message },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function POST(request: Request) {
+  // 1. Cheap checks first, before reading the upload.
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return jsonError(
+      `This file is too large. The limit is ${MAX_PDF_LABEL} for now.`,
+      413,
+    );
+  }
+
+  const contentType = request.headers.get("content-type") || "";
+
+  // Sources other than PDF (JSON requests for YouTube links, or video/audio
+  // files) are not built yet. Say so plainly instead of pretending.
+  if (!contentType.includes("multipart/form-data")) {
+    return jsonError(
+      "This kind of source isn't available yet. PDF documents work today.",
+      501,
+    );
+  }
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return jsonError("We couldn't read that upload. Please try again.", 400);
+  }
+
+  if (formData.get("source") !== "pdf") {
+    return jsonError(
+      "This kind of source isn't available yet. PDF documents work today.",
+      501,
+    );
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File)) {
+    return jsonError("No file was received. Please choose a PDF.", 400);
+  }
+  if (file.size === 0) {
+    return jsonError("That file is empty.", 400);
+  }
+  if (file.size > MAX_PDF_BYTES) {
+    return jsonError(
+      `This file is too large. The limit is ${MAX_PDF_LABEL} for now.`,
+      413,
+    );
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  // Check the real contents, not just the file name: every PDF starts with %PDF-
+  const header = new TextDecoder("latin1").decode(bytes.subarray(0, 1024));
+  if (!header.includes("%PDF-")) {
+    return jsonError("That doesn't look like a PDF document.", 415);
+  }
+
+  // 2. Everything is valid, so start streaming real progress. Each event is
+  // sent only when that step has truly finished.
+  const encoder = new TextEncoder();
+  let clientLeft = false;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        if (clientLeft) return;
+        controller.enqueue(
+          encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+        );
+      };
+      const fail = (message: string) => send("error", { message });
+      const stopped = () => clientLeft || request.signal.aborted;
+
+      try {
+        // Stage 1: we have received and validated the document.
+        send("stage", { stage: 1 });
+        send("stage", { stage: 1, status: "complete" });
+
+        // Stage 2: pull the text out of the PDF.
+        send("stage", { stage: 2 });
+        let text: string;
+        let totalPages: number;
+        let metaTitle: string | undefined;
+        try {
+          const pdf = await getDocumentProxy(bytes);
+          if (pdf.numPages > MAX_PDF_PAGES) {
+            fail(
+              `This document has ${pdf.numPages} pages. The limit is ${MAX_PDF_PAGES} for now.`,
+            );
+            return;
+          }
+          const extracted = await extractText(pdf, { mergePages: true });
+          totalPages = extracted.totalPages;
+          text = (
+            Array.isArray(extracted.text)
+              ? extracted.text.join("\n")
+              : extracted.text
+          ).trim();
+
+          const meta = await getMeta(pdf).catch(() => null);
+          const infoTitle = (meta?.info as { Title?: unknown } | undefined)
+            ?.Title;
+          if (typeof infoTitle === "string" && infoTitle.trim()) {
+            metaTitle = infoTitle.trim();
+          }
+        } catch (error) {
+          const name = error instanceof Error ? error.name : "";
+          fail(
+            name === "PasswordException"
+              ? "This PDF is password protected. Please remove the password and try again."
+              : "We couldn't open this PDF. It may be damaged.",
+          );
+          return;
+        }
+
+        if (stopped()) return;
+
+        const wordCount = text.split(/\s+/).filter(Boolean).length;
+        if (wordCount === 0) {
+          fail(
+            "This PDF has no selectable text. It may be a scan or a set of pictures, and reading those isn't supported yet.",
+          );
+          return;
+        }
+        send("stage", { stage: 2, status: "complete" });
+
+        // Stages 3-5 need an AI service.
+        send("stage", { stage: 3 });
+        try {
+          const pack = await generateStudyPack(text, request.signal);
+          if (stopped()) return;
+          send("stage", { stage: 3, status: "complete" });
+          send("stage", { stage: 4, status: "complete" });
+          send("stage", { stage: 5, status: "complete" });
+          send("complete", {
+            title: pack.title || metaTitle || file.name.replace(/\.pdf$/i, ""),
+            summary: pack.summary,
+            notes: pack.notes,
+            questions: pack.questions,
+          });
+        } catch (error) {
+          if (error instanceof AiNotConfiguredError) {
+            fail(
+              `We read your PDF (${totalPages} ${totalPages === 1 ? "page" : "pages"}, about ${wordCount.toLocaleString("en")} words), but turning it into study notes needs an AI service that isn't connected yet.`,
+            );
+          } else {
+            fail("Something went wrong while creating your study notes.");
+          }
+          return;
+        }
+      } catch {
+        fail("Something went wrong while processing your document.");
+      } finally {
+        if (!clientLeft) {
+          try {
+            controller.close();
+          } catch {
+            // The stream was already closed.
+          }
+        }
+      }
+    },
+    cancel() {
+      clientLeft = true;
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
