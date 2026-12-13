@@ -8,7 +8,8 @@ Update this file when work starts, finishes, or is blocked. A checked box means 
 - [x] Read-only audit of both Supabase projects: table counts, row counts, RLS policies, migration history, storage bucket counts, Auth user counts and security advisors.
 - [ ] Review and merge PR #3 after checking its final diff.
 - [ ] Decide which existing Supabase project, if either, should become staging. No project changes until purpose is confirmed.
-- [ ] Verify Vercel project/preview environment separation without changing production.
+- [x] Read-only inventory of Vercel projects and environment-variable metadata; current repo project has no configured env vars, and separate `velolearnai` project is linked to another repo.
+- [ ] Verify Vercel project/preview environment separation without changing production; preserve the separate `velolearnai` production project.
 
 ## P1 — Supabase safety and staging
 - [ ] Review legacy `profiles` public SELECT policy and anon access to profile email before any reuse.
