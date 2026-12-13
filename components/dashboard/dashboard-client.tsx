@@ -6,6 +6,12 @@ import { chatStorageKey } from "@/lib/chat-storage";
 import { Header } from "@/components/dashboard/header";
 import { AIChatWorkspace } from "@/components/dashboard/ai-chat-workspace";
 import { SourcesPanel } from "@/components/dashboard/sources-panel";
+import { LibraryPanel } from "@/components/dashboard/library-panel";
+import {
+  learningLibraryKey,
+  readLearningLibrary,
+  subscribeToLearningLibrary,
+} from "@/lib/learning-library";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -40,6 +46,7 @@ const statusStyle: Record<Status, { text: string; className: string; icon: typeo
 const titles: Record<NavView, { title: string; subtitle: string }> = {
   dashboard: { title: "Your learning space", subtitle: "A place to explore, understand and grow" },
   sources: { title: "Sources", subtitle: "Bring in something to learn from" },
+  library: { title: "Learning Library", subtitle: "PDF text previews saved in this browser" },
   chat: { title: "AI Chat", subtitle: "A learning conversation prototype" },
 };
 
@@ -61,6 +68,14 @@ function useLocalChatCount(key: string): number | null {
       return () => window.removeEventListener("storage", notify);
     },
     () => readChatCount(key),
+    () => null,
+  );
+}
+
+function useLocalLibraryCount(key: string): number | null {
+  return useSyncExternalStore(
+    subscribeToLearningLibrary,
+    () => readLearningLibrary(key).length,
     () => null,
   );
 }
@@ -94,6 +109,7 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
   const [activeView, setActiveView] = useState<NavView>("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
   const chatCount = useLocalChatCount(chatStorageKey(user?.id));
+  const libraryCount = useLocalLibraryCount(learningLibraryKey(user?.id));
 
   function changeView(view: NavView) {
     setActiveView(view);
@@ -232,9 +248,16 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
                   Your activity
                 </div>
                 <p className="mt-3 text-sm leading-6 text-white/50" data-testid="activity-empty">
-                  {chatCount && chatCount > 0
-                    ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"} stored only in this browser.`
-                    : "Your learning activity will appear here as progress tracking is built. For now, prototype chats stay in this browser only."}
+                  {chatCount && chatCount > 0 || libraryCount && libraryCount > 0
+                    ? [
+                        chatCount && chatCount > 0
+                          ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"}`
+                          : null,
+                        libraryCount && libraryCount > 0
+                          ? `${libraryCount} saved source${libraryCount === 1 ? "" : "s"}`
+                          : null,
+                      ].filter(Boolean).join(" and ") + " stored only in this browser."
+                    : "Your learning activity will appear here as progress tracking is built. For now, prototype chats and saved PDF previews stay in this browser only."}
                 </p>
                 <p className="mt-4 text-xs text-white/30">No streaks or progress scores are invented.</p>
               </div>
@@ -290,7 +313,8 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
           </div>
         )}
 
-        {activeView === "sources" && <SourcesPanel />}
+        {activeView === "sources" && <SourcesPanel userId={user?.id} />}
+        {activeView === "library" && <LibraryPanel userId={user?.id} />}
         {activeView === "chat" && <AIChatWorkspace key={user?.id ?? "local"} userId={user?.id} />}
       </main>
     </div>

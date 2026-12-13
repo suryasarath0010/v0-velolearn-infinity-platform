@@ -106,6 +106,51 @@ test.describe("PDF flow in Sources", () => {
     await expect(page.getByText("Study pack ready")).toHaveCount(0);
   });
 
+  test("saves a real PDF extract to the local learning library and can remove it", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByTestId("extraction-result")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: /Learning Library/ }).first().click();
+    const item = page.getByTestId("library-item");
+    await expect(item).toBeVisible();
+    await expect(item).toContainText("Photosynthesis Basics");
+    await expect(item).toContainText(/pages? · .* words/);
+    await item.getByRole("button").first().click();
+    await expect(page.getByText(/Extracted text preview/)).toBeVisible();
+    await page.getByRole("button", { name: "Remove Photosynthesis Basics" }).click();
+    await expect(page.getByTestId("library-empty")).toBeVisible();
+  });
+
+  test("reports browser storage failure without losing the PDF extraction result", async ({ page }) => {
+    await page.addInitScript(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith("velolearn.learning-library.v1")) {
+          throw new DOMException("Storage quota exceeded", "QuotaExceededError");
+        }
+        originalSetItem.call(this, key, value);
+      };
+    });
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByTestId("extraction-result")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("library-save-error")).toContainText("could not save");
+  });
+
+  test("ignores malformed browser library records", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "velolearn.learning-library.v1",
+        JSON.stringify([{ id: "broken", title: "Broken", createdAt: 0, pages: 0, words: -1, preview: "x", truncated: false }]),
+      );
+    });
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /Learning Library/ }).first().click();
+    await expect(page.getByTestId("library-empty")).toBeVisible();
+  });
+
   test("scanned PDF gives a clear error and can retry", async ({ page }) => {
     await openSources(page);
     await page.getByTestId("pdf-input").setInputFiles(fixture("scanned.pdf"));

@@ -38,6 +38,7 @@ interface NeuralEngineProps {
   submission: NeuralSubmission;
   onClose: () => void;
   onRetry: () => void;
+  onComplete?: (result: NeuralEngineResult) => void;
   onStatusChange?: (visible: boolean) => void;
   onProcessingChange?: (processing: boolean) => void;
 }
@@ -56,6 +57,7 @@ export function NeuralEngine({
   submission,
   onClose,
   onRetry,
+  onComplete,
   onStatusChange,
   onProcessingChange,
 }: NeuralEngineProps) {
@@ -147,6 +149,7 @@ export function NeuralEngine({
           (engineResult) => {
             if (runId !== runIdRef.current) return;
             setResult(engineResult);
+            onComplete?.(engineResult);
             // Only mark the steps that really ran. A document that was just
             // read (no AI) completes steps 1 and 2 and nothing else.
             setCompletedStages(
@@ -177,7 +180,7 @@ export function NeuralEngine({
     return () => {
       abortController.abort();
     };
-  }, [submission]);
+  }, [submission, onComplete]);
 
   useEffect(() => {
     onStatusChange?.(true);

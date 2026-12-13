@@ -1,8 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { FileText, Mic, Upload, Video, Youtube } from "lucide-react";
-import { NeuralEngine, type NeuralSubmission } from "@/components/intro/neural-engine";
+import {
+  NeuralEngine,
+  type NeuralEngineResult,
+  type NeuralSubmission,
+} from "@/components/intro/neural-engine";
+import {
+  learningLibraryKey,
+  saveLearningLibraryItem,
+} from "@/lib/learning-library";
 import { MAX_PDF_BYTES, MAX_PDF_LABEL } from "@/lib/neural-engine/limits";
 
 const comingSoon = [
@@ -21,12 +29,13 @@ function validate(file: File): string | null {
   return null;
 }
 
-export function SourcesPanel() {
+export function SourcesPanel({ userId }: { userId?: string | null }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submission, setSubmission] = useState<NeuralSubmission | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   function choose(candidate: File | undefined) {
     if (!candidate) return;
@@ -39,16 +48,45 @@ export function SourcesPanel() {
     setSubmission(null);
     setFile(null);
     setError(null);
+    setSaveError("");
     if (inputRef.current) inputRef.current.value = "";
   }
+
+  const saveResult = useCallback((result: NeuralEngineResult) => {
+    if (!result.extraction) return;
+    const saved = saveLearningLibraryItem(learningLibraryKey(userId), {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title:
+        result.title ||
+        (submission?.file?.name
+          ? submission.file.name.replace(/\.pdf$/i, "")
+          : "Untitled source"),
+      createdAt: Date.now(),
+      pages: result.extraction.pages,
+      words: result.extraction.words,
+      preview: result.extraction.preview,
+      truncated: result.extraction.truncated,
+    });
+    setSaveError(
+      saved
+        ? ""
+        : "We read your PDF, but could not save its preview in this browser. Check available browser storage and try again.",
+    );
+  }, [submission, userId]);
 
   if (submission) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
+        {saveError && (
+          <p role="alert" data-testid="library-save-error" className="mb-3 rounded-xl border border-amber-200/20 bg-amber-200/5 p-3 text-sm text-amber-100">
+            {saveError}
+          </p>
+        )}
         <NeuralEngine
           submission={submission}
           onClose={reset}
           onRetry={reset}
+          onComplete={saveResult}
         />
       </div>
     );
@@ -144,8 +182,8 @@ export function SourcesPanel() {
       <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
         <p className="text-sm font-medium text-white/80">Recent sources</p>
         <p className="mt-1 text-sm text-white/40">
-          Nothing here yet. VeloLearn doesn&apos;t keep a history of your files, and
-          saving needs accounts, which aren&apos;t built yet.
+          Read a PDF to add its extracted text preview to the Learning Library.
+          Files and previews stay in this browser and are not uploaded or synced.
         </p>
       </div>
     </div>
