@@ -32,7 +32,7 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 - `security/velolearn-remediation`: `5fc48e7671b58116ec8e5020f2308f6aa1c35ca5`.
 - PR #2 merged into security branch; `main` unchanged.
 - PR #3 (Project Control Centre) is open and remains draft pending final review and merge.
-- Current PR #3 head: `7ae13375e151c816bd436b507a823f72eab9873c`; GitHub Actions run `49143901411` completed successfully, including type-check and end-to-end tests.
+- Last fully verified PR #3 revision: `367233038ac3584e6d7dc667e7b52354c15eedd6`; GitHub Actions run `49145453620` completed successfully, including type-check and end-to-end tests.
 - Matching Vercel Preview deployment for this head is `READY`; this is a Preview deployment, not a production release.
 - PR #3 contains six documentation files only.
 - GitHub currently reports PR #3 as mergeable; recheck the base/head and required checks immediately before merging.
@@ -59,7 +59,7 @@ Legacy-project risks before any reuse:
 
 ## Vercel read-only audit
 - Current repo project: `v0-velolearn-infinity-platform`; project env-var inventory empty, hidden production env count zero.
-- Security branch Preview deployment for commit `5fc48e7` previously reached READY. The current PR #3 Preview for `7ae13375` is also READY.
+- Security branch Preview deployment for commit `5fc48e7` previously reached READY. The latest verified PR #3 Preview is also READY; confirm the current Preview against the latest PR head.
 - No production deployment was initiated. A separate `velolearnai` project is linked to a different repository and remains untouched.
 - Team is on Hobby; guardian should review provider terms before commercial use or paid commitments.
 
