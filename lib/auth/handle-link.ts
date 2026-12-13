@@ -3,6 +3,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isAuthConfigured } from "@/lib/supabase/config";
 import { safeNext } from "@/lib/auth/redirect";
+import { classifyOAuthError } from "@/lib/auth/oauth-errors";
+import { requestOrigin } from "@/lib/auth/origin";
 
 const OTP_TYPES: EmailOtpType[] = [
   "signup",
@@ -17,12 +19,17 @@ const OTP_TYPES: EmailOtpType[] = [
 //  - email links using a token hash (?token_hash=...&type=...)
 //  - OAuth and PKCE email links using a code (?code=...)
 export async function handleAuthLink(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = requestOrigin(request);
   const next = safeNext(searchParams.get("next"));
   const fail = (code: string) =>
     NextResponse.redirect(`${origin}/login?error=${code}`);
 
   if (!isAuthConfigured()) return fail("not_configured");
+
+  // The provider sent the person back with an error (cancelled, no email...).
+  const providerError = classifyOAuthError(searchParams);
+  if (providerError) return fail(providerError);
 
   const supabase = await createClient();
   const tokenHash = searchParams.get("token_hash");

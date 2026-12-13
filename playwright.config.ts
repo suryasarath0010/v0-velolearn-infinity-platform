@@ -33,12 +33,12 @@ export default defineConfig({
   projects: [
     {
       name: "unconfigured",
-      testIgnore: /auth-configured\.spec\.ts/,
+      testIgnore: /(auth-configured|oauth-flow)\.spec\.ts/,
       use: { baseURL: "http://localhost:3100" },
     },
     {
       name: "configured",
-      testMatch: /auth-configured\.spec\.ts/,
+      testMatch: /(auth-configured|oauth-flow)\.spec\.ts/,
       use: { baseURL: "http://localhost:3101" },
     },
   ],

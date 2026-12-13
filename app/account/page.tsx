@@ -17,13 +17,20 @@ export default async function AccountPage() {
   if (error || !data.user) redirect("/login?next=%2Faccount");
 
   const u = data.user;
-  const meta = (u.user_metadata ?? {}) as { display_name?: unknown };
+  const meta = (u.user_metadata ?? {}) as {
+    display_name?: unknown;
+    full_name?: unknown;
+    name?: unknown;
+  };
+  const pick = (...values: unknown[]) =>
+    values.find((v): v is string => typeof v === "string" && v.trim().length > 0) ?? "";
   const providers = Array.isArray(u.app_metadata?.providers)
     ? (u.app_metadata.providers as string[])
     : [];
   const user: AccountUser = {
     email: u.email ?? "",
-    displayName: typeof meta.display_name === "string" ? meta.display_name : "",
+    // Google/GitHub/Apple may supply a name; the person can still change it.
+    displayName: pick(meta.display_name, meta.full_name, meta.name),
     emailConfirmed: Boolean(u.email_confirmed_at),
     providers,
     createdAt: u.created_at,

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Brain, Mail } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { AuthStatus, type AuthStatusState } from "@/components/auth/auth-status";
 import { PasswordField } from "@/components/auth/password-field";
@@ -24,6 +24,10 @@ interface AuthPanelProps {
 const callbackMessages: Record<string, string> = {
   link_invalid: "That link is invalid or has expired. Please try again.",
   not_configured: "Accounts aren't set up on this deployment yet.",
+  oauth_cancelled: "Sign-in was cancelled. You can try again whenever you're ready.",
+  oauth_email:
+    "That provider didn't share a verified email address. Verify your email with them, or sign in with email and password.",
+  oauth_failed: "We couldn't sign you in with that provider. Please try again.",
 };
 
 export function AuthPanel({ mode, configured, providers, next, callbackError }: AuthPanelProps) {
@@ -40,6 +44,16 @@ export function AuthPanel({ mode, configured, providers, next, callbackError }: 
       : { state: "idle" },
   );
   const busy = status.state === "loading";
+
+  // If someone presses Back from the provider's page, the browser can restore
+  // this page frozen on "Opening sign-in…". Reset it so the buttons work.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setStatus({ state: "idle" });
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -12,7 +12,7 @@ curriculum.
 | AI notes, summaries, questions | **Not connected.** `lib/neural-engine/ai.ts` is the single place to add a provider. |
 | AI chat | **Prototype.** Interface works; replies are placeholders. Chats are saved only in the browser (local prototype data). |
 | Accounts (Supabase Auth) | **Code is written and tested for its safety behaviour.** Real sign-in is **untested until Supabase keys exist** (see `AUTH_SETUP.md`). |
-| Google / GitHub / Apple sign-in | Buttons appear only for providers listed in `NEXT_PUBLIC_AUTH_PROVIDERS`. **None is configured or tested.** |
+| Google / GitHub / Apple sign-in | Code, callback and error handling finished and tested up to the provider hand-off (PKCE request, safe return address, cancelled/no-email/forged-code handling). **No provider is configured, so no real round trip has been tested.** Buttons appear only for providers listed in `NEXT_PUBLIC_AUTH_PROVIDERS`. |
 | Database tables / saved user data | **None yet.** See "Database" below. |
 | Payments / plans | Not implemented. |
 
@@ -24,6 +24,7 @@ pnpm dev              # http://localhost:3000
 pnpm build            # type-checks; fails on type errors
 pnpm lint
 pnpm test:e2e         # browser tests (builds and starts two test servers)
+pnpm check:env        # safely checks your Supabase settings (never prints keys)
 ```
 
 The tests can reuse an installed Chromium: set `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
