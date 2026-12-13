@@ -3,14 +3,19 @@
 Update this file when work starts, finishes, or is blocked. A checked box means the result has been verified, not merely attempted.
 
 ## P0 — Immediate project foundation
-- [ ] Refresh PR #2 status and latest required checks.
-- [ ] Review PR #2 diff and test results; decide whether it is ready to merge into the security branch.
-- [ ] Create and maintain this Project Control Centre.
-- [ ] Audit both existing Supabase projects read-only; identify data, schema, project refs and current use.
+- [x] Review dashboard PR #2, verify both GitHub Actions runs passed, and merge into `security/velolearn-remediation` (not `main`).
+- [x] Create the six-document Project Control Centre (PR #3 is open and draft).
+- [x] Read-only audit of both Supabase projects: table counts, row counts, RLS policies, migration history, storage bucket counts, Auth user counts and security advisors.
+- [ ] Review and merge PR #3 after checking its final diff.
+- [ ] Decide which existing Supabase project, if either, should become staging. No project changes until purpose is confirmed.
 - [ ] Verify Vercel project/preview environment separation without changing production.
-- [ ] Decide staging strategy only after Supabase audit.
 
-## P1 — Staging and authentication
+## P1 — Supabase safety and staging
+- [ ] Review legacy `profiles` public SELECT policy and anon access to profile email before any reuse.
+- [ ] Replace client-side UPDATE paths for subscription entitlements and usage quotas with trusted server-side operations.
+- [ ] Review seven RLS-enabled legacy tables that currently have no policies; keep access denied until intended access is designed.
+- [ ] Review Supabase security advisors, including leaked-password protection and RLS performance findings.
+- [ ] Confirm intended grants for the platform-managed `rls_auto_enable` DDL event-trigger function.
 - [ ] Configure staging-only Supabase URL and public key.
 - [ ] Configure staging app origin and callback allowlist.
 - [ ] Apply security rate-limit migration to staging only.
@@ -61,8 +66,10 @@ Update this file when work starts, finishes, or is blocked. A checked box means 
 - [x] Google/GitHub/Apple OAuth callback code; live provider round trips pending.
 - [x] PDF text extraction flow.
 - [x] Security remediation documented on `security/velolearn-remediation`.
-- [x] Learner dashboard implementation on `feature/learning-hub`.
-- [x] GitHub CI workflow on `feature/learning-hub`; run 49139476070 passed.
+- [x] Learner dashboard merged into `security/velolearn-remediation`.
+- [x] GitHub CI workflow merged into `security/velolearn-remediation`; both PR #2 runs passed.
+- [x] Project Control Centre documents committed on `docs/project-control-centre`; PR #3 pending review.
+- [x] Supabase read-only audit completed; no database or project settings changed.
 
 ## Blocked / approval required
 - Production deployments and production configuration.
