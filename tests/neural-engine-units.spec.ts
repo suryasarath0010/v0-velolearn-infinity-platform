@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { createPdfExtractionSummary, PDF_PREVIEW_MAX_CHARS } from "../lib/neural-engine/extraction";
+import {
+  createPdfExtractionSummary,
+  PDF_PREVIEW_MAX_CHARS,
+} from "../lib/neural-engine/extraction";
 
 test.describe("PDF extraction summary", () => {
   test("normalizes whitespace while preserving page and word counts", () => {
