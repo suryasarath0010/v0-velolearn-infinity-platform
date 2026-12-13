@@ -8,8 +8,8 @@ A checked item means verified, not merely attempted.
 - [x] Create six Project Control Centre documents on a dedicated branch.
 - [x] Read-only audit of both Supabase projects and relevant security advisors.
 - [x] Read-only Vercel project/environment inventory.
-- [x] Verify PR #3 GitHub Actions run 49145453620 succeeded for revision 3672330, including type-check and end-to-end tests; matching Vercel Preview is READY. Recheck if the PR head changes.
-- [ ] Correct stale PR/staging references, rerun checks, review and merge PR #3 into security branch only.
+- [x] Verify PR #3 GitHub Actions run 49145774266 succeeded for final PR head 3c36c0b, including type-check and end-to-end tests; matching Vercel Preview is READY. Recheck if the PR head changes.
+- [x] Correct stale PR/staging references, rerun checks, review and squash-merge PR #3 into the security branch only (`fd74a97`).
 
 ## P1 — Staging and auth
 - [x] Record newer `VeloLearn` Supabase project as preferred staging candidate (proposed only).
@@ -67,7 +67,7 @@ A checked item means verified, not merely attempted.
 - [x] Security remediation committed to security branch; live staging verification pending.
 - [x] Learner dashboard and CI workflow merged to security branch.
 - [x] Supabase and Vercel read-only audits completed; no settings/schema/data changed.
-- [x] Latest verified PR #3 CI run 49145453620 passed and the matching Preview deployment reached READY; recheck if the PR head changes.
+- [x] Final PR #3 CI run 49145774266 passed and the matching Preview deployment reached READY before the PR was squash-merged into the security branch.
 
 ## Blocked / approval required
 - Production deployments/configuration and production database changes.
