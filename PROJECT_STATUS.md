@@ -1,6 +1,6 @@
 # VeloLearn Project Status
 
-Last verified: 2026-12-13 (latest GitHub and connected-service checks).
+Last verified: 2026-12-13 (GitHub Actions run 49143901411 passed; the matching Vercel Preview is READY; Supabase and Vercel inventories were checked read-only).
 Status source: GitHub branches/PR/Actions, repository docs and source review, plus read-only Supabase and Vercel inventory.
 
 ## Product
@@ -31,10 +31,11 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 ## Current GitHub state
 - `security/velolearn-remediation`: `5fc48e7671b58116ec8e5020f2308f6aa1c35ca5`.
 - PR #2 merged into security branch; `main` unchanged.
-- PR #3 (Project Control Centre) remains open/draft while final documentation corrections are prepared.
-- PR #3 head before corrections: `24d8d81a98a0215339032ba18520f922d313a98a`; latest CI run 49142725129 succeeded, and Vercel status check succeeded.
+- PR #3 (Project Control Centre) is open and remains draft pending final review and merge.
+- Current PR #3 head: `7ae13375e151c816bd436b507a823f72eab9873c`; GitHub Actions run `49143901411` completed successfully, including type-check and end-to-end tests.
+- Matching Vercel Preview deployment for this head is `READY`; this is a Preview deployment, not a production release.
 - PR #3 contains six documentation files only.
-- PR #3 branch is one commit behind the security branch and eleven commits ahead at last comparison; recheck mergeability after updates.
+- GitHub currently reports PR #3 as mergeable; recheck the base/head and required checks immediately before merging.
 - Keep integration, main and recovery branches unchanged.
 
 ## Supabase read-only audit
@@ -51,12 +52,12 @@ The older project's performance advisor also reports 32 RLS policy expressions t
 - Owner-scoped UPDATE grants/policies permit users to change subscription entitlements and usage counters.
 - Seven RLS-enabled tables have no policies, so client access is denied pending intentional policy design.
 - Supabase advisors report leaked-password protection disabled and RLS performance/no-policy findings.
-- Both projects expose a SECURITY DEFINER `public.rls_auto_enable()` attached to the `ensure_rls` DDL event trigger. Read-only SQL confirmed it returns `event_trigger`, uses `search_path=pg_catalog`, and is attached to the event trigger. The advisor flags EXECUTE grants to anon/authenticated; because event-trigger functions are special-purpose, verify platform semantics and whether the grant creates any callable path before changing it. No change was made.
+- Both projects expose a SECURITY DEFINER `public.rls_auto_enable()` attached to the `ensure_rls` DDL event trigger. Read-only SQL confirmed it returns `event_trigger`, uses `search_path=pg_catalog`, and is attached to the event trigger. The advisor explicitly reports the function as executable by anon/authenticated through `/rest/v1/rpc/rls_auto_enable`. Because PostgreSQL event-trigger functions are special-purpose and this function returns `event_trigger`, verify the actual invocation behavior and platform intent before changing grants. No change was made.
 - One Auth account exists in the older project; identity and personal data were not inspected.
 
 ## Vercel read-only audit
 - Current repo project: `v0-velolearn-infinity-platform`; project env-var inventory empty, hidden production env count zero.
-- Security branch Preview deployment for commit `5fc48e7` reached READY. PR #3's Vercel status check is successful.
+- Security branch Preview deployment for commit `5fc48e7` previously reached READY. The current PR #3 Preview for `7ae13375` is also READY.
 - No production deployment was initiated. A separate `velolearnai` project is linked to a different repository and remains untouched.
 - Team is on Hobby; guardian should review provider terms before commercial use or paid commitments.
 
