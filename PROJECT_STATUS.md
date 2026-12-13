@@ -31,10 +31,11 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 
 ## Current GitHub state
 - `security/velolearn-remediation`: includes the Project Control Centre and Learning Library; latest feature merge commit `034c15be622d0948adab7aeb6d8cbb798d2d7588`.
-- PR #2 (learner dashboard) and PR #3 (Project Control Centre) are merged into the security branch; `main` remains unchanged.
+- PR #2 (learner dashboard), PR #3 (Project Control Centre) and PR #5 (Learning Library) are merged into the security branch; `main` remains unchanged.
 - PR #3 (Project Control Centre) was squash-merged as `fd74a97`; it is closed and merged.
 - PR #3 final head `3c36c0b52df259b56a810078502db1f9816777ec` passed GitHub Actions run `49145774266`, including type-check, production build and end-to-end tests.
 - The matching PR #3 Vercel Preview reached `READY` before merge; Preview is not a production release.
+- PR #5 final head `b50aa2ccaa826a31d97174141ae1498dd37a82dc` passed Actions run `49146320510`; the matching Vercel Preview reached `READY`.
 - PR #3 added six documentation files; PR #5 added the nine-file browser-local Learning Library implementation.
 - No pending merge action remains for PRs #2, #3 or #5.
 - Keep integration, main and recovery branches unchanged.
