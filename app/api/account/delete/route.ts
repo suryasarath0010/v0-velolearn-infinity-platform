@@ -1,0 +1,50 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isAuthConfigured } from "@/lib/supabase/config";
+
+export const dynamic = "force-dynamic";
+
+const json = (body: object, status: number) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function POST(request: NextRequest) {
+  if (!isAuthConfigured()) {
+    return json({ error: "Accounts aren't set up on this deployment yet." }, 501);
+  }
+
+  // Basic cross-site request protection: the request must come from this site.
+  const origin = request.headers.get("origin");
+  if (!origin || new URL(origin).host !== request.nextUrl.host) {
+    return json({ error: "Request not allowed." }, 403);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return json({ error: "Please sign in first." }, 401);
+
+  let confirm: unknown;
+  try {
+    confirm = (await request.json()).confirm;
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  if (confirm !== "DELETE") {
+    return json({ error: 'Type "DELETE" to confirm.' }, 400);
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return json(
+      { error: "Account deletion isn't enabled on this deployment yet." },
+      501,
+    );
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);
+  if (deleteError) {
+    return json({ error: "We couldn't delete your account. Please try again." }, 500);
+  }
+  await supabase.auth.signOut().catch(() => undefined);
+  return json({ ok: true }, 200);
+}
