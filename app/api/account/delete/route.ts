@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAuthConfigured } from "@/lib/supabase/config";
+import { isAllowedRequestOrigin } from "@/lib/auth/origin";
+import { consumeSharedRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +17,30 @@ export async function POST(request: NextRequest) {
 
   // Basic cross-site request protection: the request must come from this site.
   const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).host !== request.nextUrl.host) {
+  if (!isAllowedRequestOrigin(origin, request.nextUrl.origin)) {
     return json({ error: "Request not allowed." }, 403);
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return json({ error: "Please sign in first." }, 401);
+
+  const limit = await consumeSharedRateLimit(
+    `account-delete:${data.user.id}`,
+    5,
+    10 * 60,
+    createAdminClient(),
+  );
+  if (!limit.allowed) {
+    return json(
+      {
+        error: limit.reason === "unavailable"
+          ? "Account deletion is temporarily unavailable."
+          : "Too many deletion attempts. Please wait before trying again.",
+      },
+      limit.reason === "unavailable" ? 503 : 429,
+    );
+  }
 
   let confirm: unknown;
   try {

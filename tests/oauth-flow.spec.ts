@@ -106,13 +106,13 @@ test.describe("provider sends the person back with a problem", () => {
 });
 
 test.describe("public address handling behind a proxy or Codespaces", () => {
-  test("uses the forwarded host for the redirect", async ({ request }) => {
+  test("ignores a forged forwarded host", async ({ request, baseURL }) => {
     const res = await request.get("/auth/callback?error=access_denied", {
       maxRedirects: 0,
       headers: { "x-forwarded-host": "learn.example.com", "x-forwarded-proto": "https" },
     });
     expect(res.status()).toBe(307);
-    expect(res.headers()["location"]).toBe("https://learn.example.com/login?error=oauth_cancelled");
+    expect(new URL(res.headers()["location"]).origin).toBe(new URL(baseURL!).origin);
   });
 
   test("ignores a malformed forwarded host", async ({ request, baseURL }) => {

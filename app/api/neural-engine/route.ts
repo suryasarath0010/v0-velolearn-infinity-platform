@@ -9,6 +9,10 @@ import {
   MAX_PDF_LABEL,
   MAX_PDF_PAGES,
 } from "@/lib/neural-engine/limits";
+import { createClient } from "@/lib/supabase/server";
+import { consumeSharedRateLimit } from "@/lib/security/rate-limit";
+import { isAuthConfigured } from "@/lib/supabase/config";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -27,6 +31,39 @@ function jsonError(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
+  if (!isAuthConfigured()) {
+    return jsonError("Please sign in to use this feature.", 401);
+  }
+
+  let data: { user: { id: string } | null };
+  let error: unknown;
+  try {
+    const supabase = await createClient();
+    const result = await supabase.auth.getUser();
+    data = result.data;
+    error = result.error;
+  } catch {
+    return jsonError("Please sign in to use this feature.", 401);
+  }
+  if (error || !data.user) {
+    return jsonError("Please sign in to use this feature.", 401);
+  }
+
+  const limit = await consumeSharedRateLimit(
+    `neural-engine:${data.user.id}`,
+    10,
+    60,
+    createAdminClient(),
+  );
+  if (!limit.allowed) {
+    return jsonError(
+      limit.reason === "unavailable"
+        ? "Processing is temporarily unavailable."
+        : "Too many requests. Please wait before trying again.",
+      limit.reason === "unavailable" ? 503 : 429,
+    );
+  }
+
   // 1. Cheap checks first, before reading the upload.
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {

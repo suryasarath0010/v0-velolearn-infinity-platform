@@ -21,6 +21,8 @@ const configuredEnv = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key-for-tests-only",
   NEXT_PUBLIC_AUTH_PROVIDERS: "google,github",
+  NEXT_PUBLIC_APP_URL: "http://localhost:3101",
+  APP_URL: "http://localhost:3101",
   SUPABASE_SERVICE_ROLE_KEY: "",
 };
 

@@ -6,6 +6,14 @@ import { test, expect } from "@playwright/test";
 // They do NOT test real sign-in, which needs real Supabase keys.
 
 test.describe("auth switched on, service unreachable", () => {
+  test("production security headers are present", async ({ request }) => {
+    const res = await request.get("/");
+    expect(res.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers()["x-frame-options"]).toBe("DENY");
+    expect(res.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  });
+
   test("dashboard redirects signed-out visitors to login", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
@@ -29,6 +37,16 @@ test.describe("auth switched on, service unreachable", () => {
   test("delete-account API requires sign-in and same-site origin", async ({ request, baseURL }) => {
     const noOrigin = await request.post("/api/account/delete", { data: { confirm: "DELETE" } });
     expect([401, 403]).toContain(noOrigin.status());
+    const malformed = await request.post("/api/account/delete", {
+      data: { confirm: "DELETE" },
+      headers: { Origin: "null" },
+    });
+    expect([401, 403]).toContain(malformed.status());
+    const crossOrigin = await request.post("/api/account/delete", {
+      data: { confirm: "DELETE" },
+      headers: { Origin: "https://evil.example" },
+    });
+    expect([401, 403]).toContain(crossOrigin.status());
     const res = await request.post("/api/account/delete", {
       data: { confirm: "DELETE" },
       headers: { Origin: baseURL! },
