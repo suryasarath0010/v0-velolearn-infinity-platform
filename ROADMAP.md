@@ -1,85 +1,70 @@
 # VeloLearn Roadmap
 
-This roadmap is milestone-based, not a promise of delivery dates. Priorities may change after repository, staging, and product validation.
+Milestone-based plan; not a delivery-date promise. Keep work small, verifiable and safe.
 
 ## Guiding principle
-Deliver a small, genuinely useful and secure AI-learning experience first. Expand only after its core learning loop works reliably.
+Prove a trustworthy learning loop before expanding into the full ecosystem.
 
 ## Milestone 0 — Project control and integration
-- [ ] Keep project status, decisions, architecture, security and tasks documented.
-- [ ] Review PR #2 and its latest CI results.
-- [ ] Integrate learner dashboard into the security integration line after review.
-- [ ] Preserve `main`, recovery branches and existing Supabase projects.
-- [ ] Confirm the Vercel Preview is isolated from production credentials.
+- [x] Project Control Centre documentation drafted on a dedicated branch.
+- [x] Learner dashboard PR #2 merged into `security/velolearn-remediation`.
+- [x] PR #2 GitHub Actions checks passed.
+- [ ] Finalise and merge PR #3 into the security branch after its documentation corrections and checks.
+- [x] Preserve `main`, recovery branches and both Supabase projects.
+- [x] Inspect Vercel Preview/environment metadata read-only.
 
-**Exit criteria:** documented project state, reviewed dashboard change, reproducible CI, no accidental production changes.
+**Exit:** accurate documentation, reviewed integration branch, reproducible CI, no accidental production changes.
 
 ## Milestone 1 — Staging and account verification
-- [ ] Identify the purpose and data in both existing Supabase projects.
-- [ ] Choose a staging project only after safe audit; never repurpose or delete an unknown project.
-- [ ] Apply the rate-limit migration to staging only.
-- [ ] Configure staging callback origins and email delivery.
-- [ ] Verify email/password signup, verification, login, logout and password recovery.
-- [ ] Verify one social provider end-to-end.
-- [ ] Test account deletion with a disposable test account.
-- [ ] Confirm server-only secrets remain server-side.
-
-**Exit criteria:** repeatable staging auth flows and tested security boundaries.
+- [x] Read-only audit of both existing Supabase projects.
+- [x] Record newer `VeloLearn` project as the preferred staging candidate (proposed; not yet configured or modified).
+- [ ] Confirm guardian/account-owner approval and staging setup details before changing project settings.
+- [ ] Configure isolated staging app origin and environment variables without production credentials.
+- [ ] Apply rate-limit migration to staging only after approval and backup/recovery review.
+- [ ] Configure email delivery and verify signup, verification, login, logout and recovery.
+- [ ] Verify one social provider and disposable-account deletion.
+- [ ] Confirm service-role credentials remain server-only.
 
 ## Milestone 2 — AI learning MVP
-- [ ] Choose an AI provider and document privacy, cost, age, regional and retention implications.
-- [ ] Implement a provider-neutral server-side model adapter.
-- [ ] Replace placeholder chat replies with real, rate-limited AI responses.
-- [ ] Add clear loading, error, retry and usage states.
+- [ ] Evaluate providers for quality, privacy, retention, cost, age suitability and regional availability.
+- [ ] Obtain guardian review before paid accounts or commitments.
+- [ ] Implement provider-neutral server adapter and task orchestration.
+- [ ] Replace placeholder chat with real, rate-limited AI responses once credentials are approved.
 - [ ] Add source-grounded PDF explanations and summaries.
-- [ ] Add generated notes, quizzes and flashcards with user review/edit controls.
-- [ ] Add abuse prevention, usage limits and cost monitoring.
-
-**Exit criteria:** a learner can ask a question or provide a PDF and receive useful, grounded AI learning help without fabricated results.
+- [ ] Add editable notes, quizzes and flashcards with schema validation.
+- [ ] Add timeouts, retry/error states, usage budgets and cost monitoring.
 
 ## Milestone 3 — User-owned learning data
-- [ ] Design application tables and migrations.
-- [ ] Enable RLS on every user-owned table.
+- [ ] Design application schema and migrations.
+- [ ] Enable RLS on every user-owned table and private storage object.
 - [ ] Add cross-account isolation tests for reads, writes and deletes.
-- [ ] Persist learning sessions, saved sources and generated artifacts.
-- [ ] Add export and deletion workflows.
-- [ ] Define retention and provider-data minimisation.
-
-**Exit criteria:** user data is isolated, explainable, exportable and deletable.
+- [ ] Persist sources, sessions and learning artifacts.
+- [ ] Implement export, retention and deletion workflows.
 
 ## Milestone 4 — Learning intelligence
-- [ ] Build transparent learning preferences and goals.
-- [ ] Add learner-controlled Learning DNA with view, edit, pause, disable, export and delete.
-- [ ] Distinguish self-reported understanding from demonstrated mastery.
-- [ ] Add concept relationships and knowledge-gap signals.
-- [ ] Build adaptive learning paths with user control.
-
-**Exit criteria:** recommendations are explainable and users control the data behind them.
+- [ ] Add explicit, transparent learning preferences and goals.
+- [ ] Build Learning DNA with view/edit/pause/disable/export/delete controls.
+- [ ] Separate self-reported understanding from demonstrated mastery.
+- [ ] Add concept relationships and explainable knowledge-gap signals.
+- [ ] Add user-controlled adaptive paths.
 
 ## Milestone 5 — Assessment and progress
-- [ ] Build quizzes and practice sessions.
-- [ ] Add exam/assessment creation and marking workflows.
-- [ ] Track real activity and mastery without invented streaks or scores.
+- [ ] Build practice, quiz and assessment workflows.
 - [ ] Add mistake analysis and targeted revision.
-- [ ] Build a progress dashboard grounded in stored events.
+- [ ] Track real activity and validated results only.
+- [ ] Build progress dashboard from stored, explainable events.
 
-**Exit criteria:** progress indicators reflect actual learner activity and validated assessment results.
-
-## Milestone 6 — Broader platform
-- [ ] Add video, audio and website ingestion.
-- [ ] Add voice and multilingual learning.
-- [ ] Build Academy and Studio workflows.
-- [ ] Add community features with moderation, reporting and privacy controls.
-- [ ] Add teacher, classroom and professional learning workflows.
-
-**Exit criteria:** each feature has a real user need, safety review, moderation plan and tested implementation.
+## Milestone 6 — Broader ecosystem
+- [ ] Video/audio/website ingestion.
+- [ ] Voice and multilingual learning.
+- [ ] Academy and Studio.
+- [ ] Community with moderation, reporting and privacy controls.
+- [ ] Teacher, classroom and professional workflows.
 
 ## Milestone 7 — Launch readiness
-- [ ] Privacy, child-safety, accessibility and security reviews.
-- [ ] Terms, privacy policy, data retention and consent flows reviewed by qualified adults/advisers.
-- [ ] Production threat model and incident-response plan.
-- [ ] Load, reliability, backup and recovery testing.
-- [ ] Provider billing and commercial terms reviewed by a parent/guardian before any commitment.
-- [ ] Production release checklist and explicit approval.
-
-**Exit criteria:** launch is deliberate, compliant for intended regions/audiences, observable and recoverable.
+- [ ] Accessibility, privacy, child-safety and security reviews.
+- [ ] Qualified review of terms, privacy, retention and regional consent obligations.
+- [ ] Threat model, incident response, load and reliability tests.
+- [ ] Backup/restore verification.
+- [ ] Guardian review of provider billing and commercial terms.
+- [ ] Explicit production release approval.
