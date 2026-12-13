@@ -46,7 +46,7 @@ Both projects reported `ACTIVE_HEALTHY`; no project was modified.
 
 **Environment designation (owner preference, proposed only):** newer `VeloLearn` (`hogtzpclamgriozgifbr`) is the preferred staging candidate. This is not yet a configured or approved staging environment. Keep it and the older project intact; no schema, settings, branches or data have been changed. The older project (`hwvsjugzhcfsyfzrgovn`) remains legacy/under investigation.
 
-Legacy-project risks before any reuse:
+The older project's performance advisor also reports 32 RLS policy expressions that may re-evaluate auth functions per row and five foreign keys without covering indexes. Since all tables currently report zero rows, these are performance/maintainability findings rather than evidence of current user-facing degradation. Review with representative query plans before altering indexes or policies. The newer project's performance and health advisor results were empty; its security advisor still flags the shared DDL event-trigger function grants described below.\n\nLegacy-project risks before any reuse:
 - `profiles` has public SELECT policy and anon table/column SELECT including email; currently no rows, but future profile email could be exposed.
 - Owner-scoped UPDATE grants/policies permit users to change subscription entitlements and usage counters.
 - Seven RLS-enabled tables have no policies, so client access is denied pending intentional policy design.
