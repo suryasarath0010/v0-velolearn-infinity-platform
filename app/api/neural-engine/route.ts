@@ -217,7 +217,7 @@ export async function POST(request: Request) {
         } catch (error) {
           const warning =
             error instanceof AiNotConfiguredError
-              ? "We read your PDF, but AI study notes are not available because no AI service is connected. The extracted text is still saved in your Learning Library."
+              ? "We read your PDF, but AI study notes are not available because no AI service is connected. The extracted text is available below."
               : "We read your PDF, but could not create AI study notes this time. The extracted text is still saved in your Learning Library.";
           send("complete", {
             title: metaTitle || file.name.replace(/\.pdf$/i, ""),
