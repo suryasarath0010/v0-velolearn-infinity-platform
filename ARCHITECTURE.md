@@ -15,6 +15,7 @@ VeloLearn owns the learning experience, orchestration, product logic, user data 
 - **PDF processing:** `unpdf` extracts selectable PDF text under configured upload/page limits.
 - **Database:** currently no application data model. The only migration in the security baseline creates `public.security_rate_limits` and a restricted rate-limit RPC.
 - **Chat storage:** browser-local prototype data only; not a durable or secure cross-device data store.
+- **Learning Library:** browser-local metadata and bounded text previews from extracted PDFs. Entries are validated, capped and cleared during sign-out/account deletion; they are not server-persisted or synced across devices.
 - **Hosting/CI:** Vercel Preview and GitHub Actions CI are present.
 
 ## Current request flow
