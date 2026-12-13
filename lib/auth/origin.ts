@@ -12,12 +12,14 @@ function parseOrigin(value: string | null | undefined): string | null {
   }
 }
 
-export function configuredApplicationOrigins(request: NextRequest): Set<string> {
+export function configuredApplicationOrigins(
+  env: NodeJS.ProcessEnv = process.env,
+): Set<string> {
   const origins = new Set<string>();
 
   for (const value of [
-    process.env.NEXT_PUBLIC_APP_URL,
-    process.env.APP_URL,
+    env.NEXT_PUBLIC_APP_URL,
+    env.APP_URL,
   ]) {
     if (!value) continue;
     const withProtocol = /^https?:\/\//i.test(value)
@@ -26,33 +28,33 @@ export function configuredApplicationOrigins(request: NextRequest): Set<string> 
     const origin = parseOrigin(withProtocol);
     if (origin) origins.add(origin);
   }
-
-  if (origins.size > 0) {
-    return origins;
-  }
-
-  const requestOrigin = parseOrigin(request.nextUrl.origin);
-  if (
-    requestOrigin &&
-    (new URL(requestOrigin).hostname === "localhost" ||
-      new URL(requestOrigin).hostname === "127.0.0.1")
-  ) {
-    origins.add(requestOrigin);
-  }
-
   return origins;
 }
 
-// Authentication redirects use only configured application origins.
-// Forwarded headers are considered only when they exactly match an allowlisted
-// origin; they are never an allowlist on their own.
-export function requestOrigin(request: NextRequest): string {
-  const allowed = configuredApplicationOrigins(request);
-  const currentOrigin = parseOrigin(request.nextUrl.origin);
-  if (currentOrigin && allowed.has(currentOrigin)) {
-    return currentOrigin;
+export function resolveApplicationOrigin(
+  requestOrigin: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const current = parseOrigin(requestOrigin);
+  const allowed = configuredApplicationOrigins(env);
+  if (allowed.size > 0) {
+    if (current && allowed.has(current)) return current;
+    return [...allowed][0];
   }
-  return allowed.size > 0 ? [...allowed][0] : currentOrigin || request.nextUrl.origin;
+
+  if (env.NODE_ENV !== "production" && current) {
+    const hostname = new URL(current).hostname;
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return current;
+    }
+  }
+  return null;
+}
+
+// Authentication redirects use only configured application origins in
+// production. Forwarded headers are never treated as an origin allowlist.
+export function requestOrigin(request: NextRequest): string {
+  return resolveApplicationOrigin(request.nextUrl.origin) || "";
 }
 
 export function isAllowedRequestOrigin(
@@ -64,10 +66,8 @@ export function isAllowedRequestOrigin(
   if (!candidate) return false;
 
   if (typeof applicationOrigin !== "string") {
-    const allowed = configuredApplicationOrigins(applicationOrigin);
-    if (allowed.size > 0) return allowed.has(candidate);
-    const requestOrigin = parseOrigin(applicationOrigin.nextUrl.origin);
-    return Boolean(requestOrigin && candidate === requestOrigin);
+    const resolved = resolveApplicationOrigin(applicationOrigin.nextUrl.origin);
+    return Boolean(resolved && candidate === resolved);
   }
 
   const application = parseOrigin(applicationOrigin);

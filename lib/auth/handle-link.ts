@@ -20,12 +20,24 @@ const OTP_TYPES: EmailOtpType[] = [
 //  - OAuth and PKCE email links using a code (?code=...)
 export async function handleAuthLink(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  if (!isAuthConfigured()) {
+    const fail = NextResponse.redirect(
+      new URL("/login?error=not_configured", request.nextUrl.origin),
+    );
+    fail.headers.set("Cache-Control", "no-store");
+    return fail;
+  }
+
   const origin = requestOrigin(request);
+  if (!origin) {
+    return NextResponse.json(
+      { error: "Application origin is not configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const next = safeNext(searchParams.get("next"));
   const fail = (code: string) =>
     NextResponse.redirect(`${origin}/login?error=${code}`);
-
-  if (!isAuthConfigured()) return fail("not_configured");
 
   // The provider sent the person back with an error (cancelled, no email...).
   const providerError = classifyOAuthError(searchParams);

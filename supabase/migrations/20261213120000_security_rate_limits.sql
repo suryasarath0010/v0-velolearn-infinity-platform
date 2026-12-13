@@ -6,6 +6,8 @@ create table if not exists public.security_rate_limits (
 
 alter table public.security_rate_limits enable row level security;
 revoke all on table public.security_rate_limits from public, anon, authenticated, service_role;
+create index if not exists security_rate_limits_window_started_at_idx
+  on public.security_rate_limits (window_started_at);
 
 create or replace function public.consume_security_rate_limit(
   p_bucket_key text,

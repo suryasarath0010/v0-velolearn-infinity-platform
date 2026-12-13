@@ -2,10 +2,48 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
   isAllowedRequestOrigin,
+  resolveApplicationOrigin,
 } from "../lib/auth/origin";
 import { consumeSharedRateLimit } from "../lib/security/rate-limit";
+import {
+  buildContentSecurityPolicy,
+} from "../lib/security/csp";
 
 test.describe("authentication origin allowlist", () => {
+  test("requires an explicit origin in production", () => {
+    expect(
+      resolveApplicationOrigin("https://app.example", {
+        NODE_ENV: "production",
+      } as NodeJS.ProcessEnv),
+    ).toBeNull();
+  });
+
+  test("allows only explicit origins in production", () => {
+    expect(
+      resolveApplicationOrigin("https://app.example", {
+        NODE_ENV: "production",
+        NEXT_PUBLIC_APP_URL: "https://app.example",
+      } as NodeJS.ProcessEnv),
+    ).toBe("https://app.example");
+  });
+
+  test("preserves safe localhost fallback in development", () => {
+    expect(
+      resolveApplicationOrigin("http://localhost:3000", {
+        NODE_ENV: "development",
+      } as NodeJS.ProcessEnv),
+    ).toBe("http://localhost:3000");
+  });
+
+  test("rejects host-derived fallback in production", () => {
+    expect(
+      resolveApplicationOrigin("https://evil.example", {
+        NODE_ENV: "production",
+        NEXT_PUBLIC_APP_URL: "https://app.example",
+      } as NodeJS.ProcessEnv),
+    ).toBe("https://app.example");
+  });
+
   test("allows exact same-origin values", () => {
     expect(
       isAllowedRequestOrigin(
@@ -138,32 +176,39 @@ test.describe("rate-limit migration", () => {
     expect(migration).toContain("p_limit > 1000");
     expect(migration).toContain("p_window_seconds > 86400");
     expect(migration).toContain("^(neural-engine|account-delete)");
+    expect(migration).toContain(
+      "create index if not exists security_rate_limits_window_started_at_idx",
+    );
   });
 });
 
 test.describe("security headers", () => {
-  test("includes the configured Supabase origin in CSP", async () => {
-    const original = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    process.env.NEXT_PUBLIC_SUPABASE_URL =
-      "http://localhost:54321";
-    const nextConfig = (await import("../next.config.mjs")).default;
-    if (!nextConfig.headers) {
-      throw new Error("Next.js headers configuration is missing");
-    }
-    const headers = await nextConfig.headers();
-    const policy = headers[0].headers.find(
-      (header: { key: string }) =>
-        header.key === "Content-Security-Policy",
-    )?.value as string;
-
-    expect(policy).toContain("http://localhost:54321");
-    expect(policy).toContain("ws://localhost:54321");
+  test("production CSP keeps Next static scripts compatible and removes localhost allowances", () => {
+    const policy = buildContentSecurityPolicy({
+      production: true,
+      supabaseUrl: "https://project.supabase.co",
+    });
+    expect(policy).not.toContain("'strict-dynamic'");
+    const scriptDirective = policy
+      .split(";")
+      .find((directive) => directive.trim().startsWith("script-src"));
+    expect(scriptDirective).toBeDefined();
+    expect(scriptDirective).toContain("'unsafe-inline'");
+    expect(scriptDirective).not.toContain("'unsafe-eval'");
+    expect(policy).not.toContain("http://localhost:*");
+    expect(policy).not.toContain("ws://localhost:*");
+    expect(policy).toContain("https://project.supabase.co");
     expect(policy).toContain("frame-ancestors 'none'");
-
-    if (original === undefined) {
-      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    } else {
-      process.env.NEXT_PUBLIC_SUPABASE_URL = original;
-    }
   });
+
+  test("development CSP allows Next.js hot reload only in development", () => {
+    const policy = buildContentSecurityPolicy({
+      production: false,
+      supabaseUrl: "http://localhost:54321",
+    });
+    expect(policy).toContain("'unsafe-eval'");
+    expect(policy).toContain("http://localhost:*");
+    expect(policy).toContain("ws://localhost:*");
+  });
+
 });
