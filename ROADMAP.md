@@ -9,7 +9,7 @@ Prove a trustworthy learning loop before expanding into the full ecosystem.
 - [x] Project Control Centre documentation drafted on a dedicated branch.
 - [x] Learner dashboard PR #2 merged into `security/velolearn-remediation`.
 - [x] PR #2 GitHub Actions checks passed.
-- [ ] Finalise and merge PR #3 into the security branch after its documentation corrections and checks.
+- [x] Finalise and squash-merge PR #3 into the security branch after documentation corrections and passing checks.
 - [x] Preserve `main`, recovery branches and both Supabase projects.
 - [x] Inspect Vercel Preview/environment metadata read-only.
 
