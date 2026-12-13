@@ -35,7 +35,7 @@ Do not reuse this schema until reviewed:
 4. **Medium — no policies on seven RLS tables:** `artifact_files`, `artifacts`, `comments`, `follows`, `posts`, `purchases`, `scholars`. Current effect is deny-by-default; policies are required before enabling access.
 5. **Medium — Auth hardening:** Supabase advisor reports leaked-password protection disabled.
 6. **Low/Medium — RLS performance:** advisor reports repeated per-row evaluation of auth functions; assess documented optimization after tests.
-7. **Needs investigation — DDL event trigger:** advisor flags grants on SECURITY DEFINER `rls_auto_enable()`, attached to `ensure_rls`. Confirm platform-managed semantics before changing.
+7. **Needs investigation — DDL event trigger on both projects:** advisor flags anon/authenticated EXECUTE grants on SECURITY DEFINER `public.rls_auto_enable()`. Read-only SQL confirms it returns `event_trigger`, is attached to `ensure_rls`, and pins `search_path=pg_catalog`; its body enables RLS on newly created public tables. Event-trigger functions are special-purpose, so determine whether the grants create any callable path and whether this is expected platform automation before changing it. No grants or function definitions were changed.
 
 The newer `VeloLearn` project has zero public tables, Auth users and storage buckets; no recorded migrations. It is the owner's preferred staging candidate, but remains unconfigured and untouched. Both projects reported healthy status during the audit.
 
