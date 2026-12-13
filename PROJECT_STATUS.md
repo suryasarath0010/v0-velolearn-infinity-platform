@@ -1,6 +1,6 @@
 # VeloLearn Project Status
 
-Last verified: 2026-12-13 (PR #3 Actions run 49145774266 passed; its matching Vercel Preview reached READY; Supabase and Vercel inventories were checked read-only).
+Last verified: 2026-12-13 (PR #3 Actions run 49145774266 and PR #5 Actions run 49146320510 passed; their matching Vercel Previews reached READY; Supabase and Vercel inventories were checked read-only).
 Status source: GitHub branches/PR/Actions, repository docs and source review, plus read-only Supabase and Vercel inventory.
 
 ## Product
@@ -21,6 +21,7 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 | Learner dashboard | Merged to security branch | PR #2 merged; not merged to `main`. |
 | CI workflow | Merged to security branch | Both PR #2 Actions runs passed. |
 | PDF text extraction | Implemented | PDF-only extraction; not AI interpretation. |
+| Learning Library | Implemented on security branch | Browser-local PDF text previews only; bounded and validated, not cloud-synced. |
 | AI chat | Prototype | Placeholder responses; browser-local storage is not a security boundary. |
 | AI notes/summaries/quizzes | Not connected | Requires provider integration and learning workflows. |
 | Supabase Auth | Code implemented | Live signup, email, OAuth and recovery flows remain unverified. |
@@ -59,12 +60,12 @@ Legacy-project risks before any reuse:
 
 ## Vercel read-only audit
 - Current repo project: `v0-velolearn-infinity-platform`; project env-var inventory empty, hidden production env count zero.
-- The security-branch Preview for merge commit `fd74a97` reached `READY`; this is not a production deployment.
+- The security-branch Preview for merge commit `fd74a97` reached `READY`; PR #5's feature Preview for `b50aa2c` also reached `READY`. Neither is a production deployment.
 - No production deployment was initiated. A separate `velolearnai` project is linked to a different repository and remains untouched.
 - Team is on Hobby; guardian should review provider terms before commercial use or paid commitments.
 
 ## Immediate priorities
-1. Keep the Project Control Centre accurate as further work lands; PR #3 is complete and merged into the security branch.
+1. Keep the Project Control Centre accurate as further work lands; PRs #3 and #5 are complete and merged into the security branch.
 2. Prepare a staging setup plan for the newer Supabase project; no project changes until explicitly approved.
 3. Reconcile/secure the older legacy schema before any possible reuse.
 4. Configure and verify auth/email only after staging isolation and credentials are available.
