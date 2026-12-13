@@ -60,6 +60,13 @@ The newer `VeloLearn` project has no public application tables, Auth users or st
 
 **Decision still required:** identify which project, if either, is intended for future staging. Do not delete, pause, migrate, or repurpose either project until the owner confirms the intended role and any existing account is understood.
 
+## Vercel read-only audit (2026-12-13)
+- The current repository is linked to Vercel project `v0-velolearn-infinity-platform` under a Hobby team.
+- Its environment-variable inventory is empty; the API also reports zero hidden production variables. Therefore this Vercel project is not configured with Supabase or AI credentials through project environment variables and should render the unconfigured/demo experience.
+- The security-branch deployment for commit `5fc48e7` reached READY. Branch-specific Preview deployments were also observed for the documentation branch; no production deployment was initiated by this work.
+- A separate Vercel project named `velolearnai` is linked to a different repository, `velolearnai-platform`, and has existing READY deployments from that repository's `main` branch. Its environment-variable inventory is also empty. It was inspected read-only and must remain untouched unless the owner explicitly requests a separate review.
+- The team is currently on the Hobby plan. A parent/guardian should review provider terms before any commercial launch or paid commitment.
+
 ## Immediate blockers
 1. Review and merge PR #3 (documentation only) into the security branch after checking the diff.
 2. Confirm which Supabase project should be retained for staging; do not make changes during this decision.
