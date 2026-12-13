@@ -8,7 +8,7 @@ A checked item means verified, not merely attempted.
 - [x] Create six Project Control Centre documents on a dedicated branch.
 - [x] Read-only audit of both Supabase projects and relevant security advisors.
 - [x] Read-only Vercel project/environment inventory.
-- [x] Verify PR #3 CI run 49142725129 succeeded and Vercel status check succeeded.
+- [x] Verify PR #3 GitHub Actions run 49143901411 succeeded, including type-check and end-to-end tests; matching Vercel Preview is READY.
 - [ ] Correct stale PR/staging references, rerun checks, review and merge PR #3 into security branch only.
 
 ## P1 — Staging and auth
@@ -66,7 +66,7 @@ A checked item means verified, not merely attempted.
 - [x] Security remediation committed to security branch; live staging verification pending.
 - [x] Learner dashboard and CI workflow merged to security branch.
 - [x] Supabase and Vercel read-only audits completed; no settings/schema/data changed.
-- [x] PR #3 CI and Vercel status checks passed before documentation refresh; rerun required after refresh.
+- [x] Latest known PR #3 CI run 49143901411 passed and the matching Preview deployment reached READY; recheck if the PR head changes.
 
 ## Blocked / approval required
 - Production deployments/configuration and production database changes.
