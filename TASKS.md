@@ -66,6 +66,7 @@ A checked item means verified, not merely attempted.
 - [x] PDF text extraction flow.
 - [x] Security remediation committed to security branch; live staging verification pending.
 - [x] Learner dashboard and CI workflow merged to security branch.
+- [x] Browser-local PDF Learning Library merged to security branch with bounded validation, storage-failure handling and end-to-end tests.
 - [x] Supabase and Vercel read-only audits completed; no settings/schema/data changed.
 - [x] Final PR #3 CI run 49145774266 passed and the matching Preview deployment reached READY before the PR was squash-merged into the security branch.
 
