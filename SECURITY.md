@@ -44,6 +44,12 @@ The newer `VeloLearn` project has zero public tables, Auth users and storage buc
 - Advisor reports unused indexes as well; do not remove them solely from a zero-row/low-traffic snapshot.
 - Newer staging candidate returned no performance or health advisor findings during this audit.
 
+## Browser-local learning data
+- The Learning Library stores bounded PDF text previews in browser local storage; it is not a secure account database or cross-device sync.
+- Treat browser storage as accessible to anyone with access to that browser profile. Do not store passwords, tokens or other secrets there.
+- Validate stored records before rendering, cap entry count and preview length, and handle storage quota/unavailability without losing the underlying PDF extraction result.
+- Sign-out and account deletion attempt to clear local library keys. Browser storage can be unavailable, so this is best-effort cleanup rather than a guaranteed remote deletion mechanism.
+
 ## AI and uploaded content
 - Treat prompts, uploads, retrieved text and model outputs as untrusted.
 - Defend against prompt injection in documents and websites.
