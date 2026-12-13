@@ -39,7 +39,12 @@ Do not reuse this schema until reviewed:
 
 The newer `VeloLearn` project has zero public tables, Auth users and storage buckets; no recorded migrations. It is the owner's preferred staging candidate, but remains unconfigured and untouched. Both projects reported healthy status during the audit.
 
-## Performance observations (legacy project)\n- Supabase performance advisor reports 32 RLS policies with auth-function initplan warnings and five unindexed foreign keys. These are optimization findings, not demonstrated data-exposure vulnerabilities. Validate with representative query plans before changing policies/indexes.\n- Advisor reports unused indexes as well; do not remove them solely from a zero-row/low-traffic snapshot.\n- Newer staging candidate returned no performance or health advisor findings during this audit.\n\n## AI and uploaded content
+## Performance observations (legacy project)
+- Supabase performance advisor reports 32 RLS policies with auth-function initplan warnings and five unindexed foreign keys. These are optimization findings, not demonstrated data-exposure vulnerabilities. Validate with representative query plans before changing policies/indexes.
+- Advisor reports unused indexes as well; do not remove them solely from a zero-row/low-traffic snapshot.
+- Newer staging candidate returned no performance or health advisor findings during this audit.
+
+## AI and uploaded content
 - Treat prompts, uploads, retrieved text and model outputs as untrusted.
 - Defend against prompt injection in documents and websites.
 - Validate model output against schemas; escape rendered content; never execute generated code/HTML.
