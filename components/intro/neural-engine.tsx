@@ -154,7 +154,9 @@ export function NeuralEngine({
             // Only mark the steps that really ran. A document that was just
             // read (no AI) completes steps 1 and 2 and nothing else.
             const hasStudyPack = Boolean(
-              engineResult.summary || engineResult.notes?.length || engineResult.questions?.length,
+              engineResult.summary ||
+                engineResult.notes?.length ||
+                engineResult.questions?.length,
             );
             setCompletedStages(
               hasStudyPack
@@ -226,7 +228,11 @@ export function NeuralEngine({
             Neural Engine
           </p>
           <p className="mt-0.5 text-xs font-medium text-white/65">
-            {statusMessage(status, activeStage, Boolean(result?.extraction && !hasStudyPack))}
+            {statusMessage(
+              status,
+              activeStage,
+              Boolean(result?.extraction && !hasStudyPack),
+            )}
           </p>
         </div>
         <button
@@ -391,7 +397,10 @@ export function NeuralEngine({
                     {result.extraction.words.toLocaleString("en")} words read
                   </p>
                   {result.warning ? (
-                    <p role="status" className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
+                    <p
+                      role="status"
+                      className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85"
+                    >
                       {result.warning}
                     </p>
                   ) : !hasStudyPack ? (
