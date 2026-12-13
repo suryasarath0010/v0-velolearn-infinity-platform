@@ -1,5 +1,6 @@
 "use client";
 
+import { chatStorageKey } from "@/lib/chat-storage";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive,
@@ -60,7 +61,6 @@ interface Attachment {
   type: string;
 }
 
-const STORAGE_KEY = "velolearn.ai-chat.conversations.v1";
 
 const modes: {
   id: ChatMode;
@@ -120,7 +120,7 @@ function now() {
   return Date.now();
 }
 
-function loadInitialHistory(): {
+function loadInitialHistory(storageKey: string): {
   conversations: Conversation[];
   activeId: string;
   error: string;
@@ -131,7 +131,7 @@ function loadInitialHistory(): {
   }
 
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const saved = window.localStorage.getItem(storageKey);
     if (saved) {
       const parsed = JSON.parse(saved) as Conversation[];
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -334,8 +334,9 @@ function HistoryList({
   );
 }
 
-export function AIChatWorkspace() {
-  const [initialHistory] = useState(loadInitialHistory);
+export function AIChatWorkspace({ userId }: { userId?: string | null }) {
+  const storageKey = chatStorageKey(userId);
+  const [initialHistory] = useState(() => loadInitialHistory(storageKey));
   const [conversations, setConversations] = useState<Conversation[]>(
     initialHistory.conversations,
   );
@@ -353,7 +354,7 @@ export function AIChatWorkspace() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+      window.localStorage.setItem(storageKey, JSON.stringify(conversations));
     } catch {
       const timer = window.setTimeout(() => {
         setStorageError(
@@ -362,7 +363,7 @@ export function AIChatWorkspace() {
       }, 0);
       return () => window.clearTimeout(timer);
     }
-  }, [conversations]);
+  }, [conversations, storageKey]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });

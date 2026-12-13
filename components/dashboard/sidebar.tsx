@@ -1,8 +1,14 @@
 "use client";
 
-import { Command, FileText, MessageCircle, Sparkles, Maximize2 } from "lucide-react";
+import Link from "next/link";
+import { Command, FileText, MessageCircle, Sparkles, Maximize2, UserRound } from "lucide-react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export type NavView = "dashboard" | "sources" | "chat";
+
+export type AccountInfo =
+  | { state: "signed-in"; email: string | null }
+  | { state: "unconfigured" };
 
 const navItems: {
   icon: typeof Command;
@@ -16,6 +22,7 @@ const navItems: {
 ];
 
 interface SidebarContentProps {
+  account: AccountInfo;
   activeView: NavView;
   onViewChange: (view: NavView) => void;
   onToggleFocusMode?: () => void;
@@ -23,6 +30,7 @@ interface SidebarContentProps {
 
 /** Shared by the desktop sidebar and the mobile drawer. */
 export function SidebarContent({
+  account,
   activeView,
   onViewChange,
   onToggleFocusMode,
@@ -69,10 +77,26 @@ export function SidebarContent({
       </nav>
 
       <div className="space-y-3 border-t border-white/10 p-4">
+        {account.state === "signed-in" ? (
+          <div className="space-y-1">
+            <p className="truncate px-3 text-xs text-white/45" title={account.email ?? undefined}>
+              {account.email ?? "Signed in"}
+            </p>
+            <Link
+              href="/account"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+            >
+              <UserRound className="h-4 w-4" />
+              Account settings
+            </Link>
+            <SignOutButton />
+          </div>
+        ) : null}
         <div className="rounded-xl border border-amber-200/15 bg-amber-300/[0.05] p-3 text-xs leading-5 text-amber-100/75">
           <p className="font-semibold text-amber-100">Prototype workspace</p>
-          No accounts yet, and no AI service is connected. Nothing you do here
-          is saved on a server.
+          {account.state === "signed-in"
+            ? "No AI service is connected yet. Chats stay in this browser, not on your account."
+            : "Accounts aren't set up on this deployment yet, and no AI service is connected. Nothing you do here is saved on a server."}
         </div>
         {onToggleFocusMode && (
           <button

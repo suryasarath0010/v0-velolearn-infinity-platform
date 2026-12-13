@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { ForgotPasswordPanel } from "@/components/auth/forgot-password-panel";
 import { isAuthConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm configured={isAuthConfigured()} />;
+  return <ForgotPasswordPanel configured={isAuthConfigured()} />;
 }
