@@ -29,13 +29,13 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 | Production readiness | Not ready | Preview success is not production readiness. |
 
 ## Current GitHub state
-- `security/velolearn-remediation`: `5fc48e7671b58116ec8e5020f2308f6aa1c35ca5`.
-- PR #2 merged into security branch; `main` unchanged.
-- PR #3 (Project Control Centre) is open and remains draft pending final review and merge.
-- Last fully verified PR #3 revision: `367233038ac3584e6d7dc667e7b52354c15eedd6`; GitHub Actions run `49145453620` completed successfully, including type-check and end-to-end tests.
-- Matching Vercel Preview deployment for this head is `READY`; this is a Preview deployment, not a production release.
+- `security/velolearn-remediation`: includes the Project Control Centre; PR #3 squash merge commit `fd74a97d8f26908cc1c4203791633c514f148b7b`.
+- PR #2 (learner dashboard) and PR #3 (Project Control Centre) are merged into the security branch; `main` remains unchanged.
+- PR #3 (Project Control Centre) was squash-merged into `security/velolearn-remediation`; it is closed and merged.
+- PR #3 final head `3c36c0b52df259b56a810078502db1f9816777ec` passed GitHub Actions run `49145774266`, including type-check, production build and end-to-end tests.
+- The matching PR #3 Vercel Preview reached `READY` before merge; Preview is not a production release.
 - PR #3 contains six documentation files only.
-- GitHub currently reports PR #3 as mergeable; recheck the base/head and required checks immediately before merging.
+- No pending merge action remains for PR #3.
 - Keep integration, main and recovery branches unchanged.
 
 ## Supabase read-only audit
@@ -59,7 +59,7 @@ Legacy-project risks before any reuse:
 
 ## Vercel read-only audit
 - Current repo project: `v0-velolearn-infinity-platform`; project env-var inventory empty, hidden production env count zero.
-- Security branch Preview deployment for commit `5fc48e7` previously reached READY. The latest verified PR #3 Preview is also READY; confirm the current Preview against the latest PR head.
+- The security-branch Preview for merge commit `fd74a97` reached `READY`; this is not a production deployment.
 - No production deployment was initiated. A separate `velolearnai` project is linked to a different repository and remains untouched.
 - Team is on Hobby; guardian should review provider terms before commercial use or paid commitments.
 
