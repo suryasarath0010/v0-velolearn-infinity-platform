@@ -215,13 +215,15 @@ export async function POST(request: Request) {
             questions: pack.questions,
           });
         } catch (error) {
-          if (error instanceof AiNotConfiguredError) {
-            fail(
-              `We read your PDF (${totalPages} ${totalPages === 1 ? "page" : "pages"}, about ${wordCount.toLocaleString("en")} words), but turning it into study notes needs an AI service that isn't connected yet.`,
-            );
-          } else {
-            fail("Something went wrong while creating your study notes.");
-          }
+          const warning =
+            error instanceof AiNotConfiguredError
+              ? "We read your PDF, but AI study notes are not available because no AI service is connected. The extracted text is still saved in your Learning Library."
+              : "We read your PDF, but could not create AI study notes this time. The extracted text is still saved in your Learning Library.";
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning,
+          });
           return;
         }
       } catch {
