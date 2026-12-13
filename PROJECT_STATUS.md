@@ -1,6 +1,6 @@
 # VeloLearn Project Status
 
-Last verified: 2026-12-13 (GitHub Actions run 49145453620 and its matching Vercel Preview were verified; Supabase and Vercel inventories were checked read-only).
+Last verified: 2026-12-13 (PR #3 Actions run 49145774266 passed; its matching Vercel Preview reached READY; Supabase and Vercel inventories were checked read-only).
 Status source: GitHub branches/PR/Actions, repository docs and source review, plus read-only Supabase and Vercel inventory.
 
 ## Product
@@ -64,7 +64,7 @@ Legacy-project risks before any reuse:
 - Team is on Hobby; guardian should review provider terms before commercial use or paid commitments.
 
 ## Immediate priorities
-1. Finish PR #3 documentation corrections and merge only into the security branch after checks pass.
+1. Keep the Project Control Centre accurate as further work lands; PR #3 is complete and merged into the security branch.
 2. Prepare a staging setup plan for the newer Supabase project; no project changes until explicitly approved.
 3. Reconcile/secure the older legacy schema before any possible reuse.
 4. Configure and verify auth/email only after staging isolation and credentials are available.
