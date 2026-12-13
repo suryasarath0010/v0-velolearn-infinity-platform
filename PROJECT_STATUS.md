@@ -51,7 +51,7 @@ Legacy-project risks before any reuse:
 - Owner-scoped UPDATE grants/policies permit users to change subscription entitlements and usage counters.
 - Seven RLS-enabled tables have no policies, so client access is denied pending intentional policy design.
 - Supabase advisors report leaked-password protection disabled and RLS performance/no-policy findings.
-- `rls_auto_enable` is a SECURITY DEFINER function attached to a DDL event trigger; verify platform-managed semantics before any change.
+- Both projects expose a SECURITY DEFINER `public.rls_auto_enable()` attached to the `ensure_rls` DDL event trigger. Read-only SQL confirmed it returns `event_trigger`, uses `search_path=pg_catalog`, and is attached to the event trigger. The advisor flags EXECUTE grants to anon/authenticated; because event-trigger functions are special-purpose, verify platform semantics and whether the grant creates any callable path before changing it. No change was made.
 - One Auth account exists in the older project; identity and personal data were not inspected.
 
 ## Vercel read-only audit
