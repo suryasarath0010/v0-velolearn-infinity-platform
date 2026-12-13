@@ -17,7 +17,8 @@ A checked item means verified, not merely attempted.
 - [ ] Design staging env-var and callback-origin isolation.
 - [ ] Review older project's public profile/email access and client-updatable entitlement/usage fields before reuse.
 - [ ] Design access policies for seven legacy tables with RLS enabled but no policies.
-- [ ] Review leaked-password protection and RLS advisor findings.\n- [ ] Assess 32 RLS initplan warnings and five unindexed foreign keys on the older project using representative query plans; avoid speculative index/policy changes.
+- [ ] Review leaked-password protection and RLS advisor findings.
+- [ ] Assess 32 RLS initplan warnings and five unindexed foreign keys on the older project using representative query plans; avoid speculative index/policy changes.
 - [ ] Confirm intended grants for `rls_auto_enable` DDL event-trigger function.
 - [ ] Apply migration to staging only after approval and recovery review.
 - [ ] Configure and test email/password and one OAuth provider.
