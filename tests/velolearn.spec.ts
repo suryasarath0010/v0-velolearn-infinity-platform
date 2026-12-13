@@ -106,6 +106,21 @@ test.describe("PDF flow in Sources", () => {
     await expect(page.getByText("Study pack ready")).toHaveCount(0);
   });
 
+  test("saves a real PDF extraction to the local learning library", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByTestId("extraction-result")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: /Learning Library/ }).first().click();
+    await expect(page.getByTestId("library-item")).toBeVisible();
+    await expect(page.getByTestId("library-item")).toContainText("Photosynthesis Basics");
+    await expect(page.getByTestId("library-item")).toContainText(/pages? · .* words/);
+    await page.getByRole("button", { name: /Photosynthesis Basics 3 pages/ }).click();
+    await expect(page.getByText(/Extracted text preview/)).toBeVisible();
+    await page.getByRole("button", { name: "Remove Photosynthesis Basics" }).click();
+    await expect(page.getByTestId("library-empty")).toBeVisible();
+  });
+
   test("scanned PDF gives a clear error and can retry", async ({ page }) => {
     await openSources(page);
     await page.getByTestId("pdf-input").setInputFiles(fixture("scanned.pdf"));

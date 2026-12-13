@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Command, FileText, MessageCircle, Sparkles, Maximize2, UserRound } from "lucide-react";
+import { Command, FileText, Library, MessageCircle, Sparkles, Maximize2, UserRound } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
-export type NavView = "dashboard" | "sources" | "chat";
+export type NavView = "dashboard" | "sources" | "library" | "chat";
 
 export type AccountInfo =
   | { state: "signed-in"; email: string | null }
@@ -18,6 +18,7 @@ const navItems: {
 }[] = [
   { icon: Command, label: "Overview", view: "dashboard", description: "What works today" },
   { icon: FileText, label: "Sources", view: "sources", description: "Read a PDF" },
+  { icon: Library, label: "Learning Library", view: "library", description: "Saved browser sources" },
   { icon: MessageCircle, label: "AI Chat", view: "chat", description: "Prototype workspace" },
 ];
 

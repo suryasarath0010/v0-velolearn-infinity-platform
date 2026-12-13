@@ -1,9 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { FileText, Mic, Upload, Video, Youtube } from "lucide-react";
-import { NeuralEngine, type NeuralSubmission } from "@/components/intro/neural-engine";
+import {
+  NeuralEngine,
+  type NeuralEngineResult,
+  type NeuralSubmission,
+} from "@/components/intro/neural-engine";
 import { MAX_PDF_BYTES, MAX_PDF_LABEL } from "@/lib/neural-engine/limits";
+import {
+  learningLibraryKey,
+  saveLearningLibraryItem,
+} from "@/lib/learning-library";
 
 const comingSoon = [
   { icon: Youtube, label: "YouTube link" },
@@ -21,7 +29,7 @@ function validate(file: File): string | null {
   return null;
 }
 
-export function SourcesPanel() {
+export function SourcesPanel({ userId }: { userId?: string | null }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +50,23 @@ export function SourcesPanel() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  const saveResult = useCallback((result: NeuralEngineResult) => {
+    if (!result.extraction) return;
+    saveLearningLibraryItem(learningLibraryKey(userId), {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title:
+        result.title ||
+        (submission?.file?.name
+          ? submission.file.name.replace(/\.pdf$/i, "")
+          : "Untitled source"),
+      createdAt: Date.now(),
+      pages: result.extraction.pages,
+      words: result.extraction.words,
+      preview: result.extraction.preview,
+      truncated: result.extraction.truncated,
+    });
+  }, [submission, userId]);
+
   if (submission) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
@@ -49,6 +74,7 @@ export function SourcesPanel() {
           submission={submission}
           onClose={reset}
           onRetry={reset}
+          onComplete={saveResult}
         />
       </div>
     );
