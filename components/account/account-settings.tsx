@@ -9,6 +9,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { getAuthClient } from "@/lib/auth/client";
 import { CHAT_STORAGE_BASE_KEY } from "@/lib/chat-storage";
+import { LEARNING_LIBRARY_BASE_KEY } from "@/lib/learning-library";
 import { validateEmail, validateNewPassword } from "@/lib/auth/validation";
 
 export interface AccountUser {
@@ -95,6 +96,9 @@ export function AccountSettings({ user }: { user: AccountUser | null }) {
       try {
         Object.keys(window.localStorage)
           .filter((key) => key.startsWith(CHAT_STORAGE_BASE_KEY))
+          .forEach((key) => window.localStorage.removeItem(key));
+        Object.keys(window.localStorage)
+          .filter((key) => key.startsWith(LEARNING_LIBRARY_BASE_KEY))
           .forEach((key) => window.localStorage.removeItem(key));
       } catch {
         // Nothing to clear.
