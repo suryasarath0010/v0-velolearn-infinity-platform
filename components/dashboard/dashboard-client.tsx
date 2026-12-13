@@ -9,15 +9,25 @@ import { SourcesPanel } from "@/components/dashboard/sources-panel";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CheckCircle2, Clock, MinusCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  BrainCircuit,
+  CheckCircle2,
+  Clock,
+  FileText,
+  MessageCircle,
+  MinusCircle,
+  Sparkles,
+} from "lucide-react";
 
 type Status = "working" | "prototype" | "not-connected" | "soon";
 
 const baseStatusItems: { label: string; detail: string; status: Status }[] = [
-  { label: "PDF text reading", detail: "Upload a PDF in Sources and see the text VeloLearn extracts.", status: "working" },
-  { label: "AI chat workspace", detail: "The interface works. Replies are placeholders, not real AI.", status: "prototype" },
+  { label: "PDF text reading", detail: "Upload a PDF and read the text VeloLearn can extract.", status: "working" },
+  { label: "AI chat workspace", detail: "The workspace is usable, but replies are labelled prototype responses.", status: "prototype" },
   { label: "AI study notes, summaries and questions", detail: "Needs an AI service to be connected first.", status: "not-connected" },
-  { label: "YouTube, video and audio sources", detail: "Planned.", status: "soon" },
+  { label: "YouTube, video and audio sources", detail: "These source types are planned, but aren't available yet.", status: "soon" },
 ];
 
 const statusStyle: Record<Status, { text: string; className: string; icon: typeof Clock }> = {
@@ -28,9 +38,9 @@ const statusStyle: Record<Status, { text: string; className: string; icon: typeo
 };
 
 const titles: Record<NavView, { title: string; subtitle: string }> = {
-  dashboard: { title: "Overview", subtitle: "An honest view of what works today" },
+  dashboard: { title: "Your learning space", subtitle: "A place to explore, understand and grow" },
   sources: { title: "Sources", subtitle: "Bring in something to learn from" },
-  chat: { title: "AI Chat", subtitle: "Prototype workspace" },
+  chat: { title: "AI Chat", subtitle: "A learning conversation prototype" },
 };
 
 function readChatCount(key: string): number | null {
@@ -69,7 +79,7 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
     user
       ? {
           label: "Sign-in and account",
-          detail: "You're signed in. Your chats and files are still not saved to your account.",
+          detail: "You're signed in. Chats and files are not yet saved to your account.",
           status: "working" as Status,
         }
       : {
@@ -141,62 +151,141 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
         />
 
         {activeView === "dashboard" && (
-          <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-            <section aria-labelledby="status-heading">
-              <h2 id="status-heading" className="text-2xl font-bold text-white">
-                {bionic("What works today")}
-              </h2>
-              <p className="mt-1 text-sm text-white/50">
-                VeloLearn is being built in the open. This list shows what is real, what is a
-                prototype, and what isn&apos;t available yet.
-              </p>
-              <ul className="mt-5 space-y-3">
+          <div className="mx-auto max-w-5xl space-y-8 px-4 py-7 sm:px-6 lg:py-10">
+            <section className="relative overflow-hidden rounded-3xl border border-cyan-400/15 bg-gradient-to-br from-cyan-400/[0.12] via-white/[0.035] to-purple-500/[0.12] p-6 sm:p-9">
+              <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-400/[0.08] blur-3xl" />
+              <div className="relative max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-black/30 px-3 py-1.5 text-xs font-medium text-cyan-200">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Your next idea starts here
+                </div>
+                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                  {bionic("What would you like to learn today?")}
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-white/55 sm:text-base">
+                  Bring a document, ask a question, or explore a new topic. Start wherever curiosity takes you.
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => changeView("sources")}
+                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 to-cyan-400 px-5 py-3 text-sm font-semibold text-black transition hover:brightness-110"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Learn from a PDF
+                    <ArrowUpRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeView("chat")}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-white transition hover:border-white/30 hover:bg-white/[0.08]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Open learning chat
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section aria-labelledby="start-heading">
+              <div className="mb-4">
+                <h2 id="start-heading" className="text-lg font-semibold text-white">Choose a starting point</h2>
+                <p className="mt-1 text-sm text-white/45">A couple of ways to begin learning with what's available today.</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => changeView("sources")}
+                  className="group flex min-h-40 items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-5 text-left transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.045]"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">
+                    <BookOpen className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-base font-semibold text-white">Understand a document <ArrowUpRight className="h-4 w-4 text-white/30 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-cyan-200" /></span>
+                    <span className="mt-2 block text-sm leading-6 text-white/45">Upload a text-based PDF and VeloLearn will extract its contents for you to read.</span>
+                    <span className="mt-4 inline-flex rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] px-2.5 py-1 text-[11px] font-medium text-emerald-200">Available now · PDF text reading</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => changeView("chat")}
+                  className="group flex min-h-40 items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-5 text-left transition hover:border-purple-300/30 hover:bg-purple-300/[0.045]"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple-300/20 bg-purple-300/10 text-purple-200">
+                    <BrainCircuit className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-base font-semibold text-white">Explore an idea <ArrowUpRight className="h-4 w-4 text-white/30 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-purple-200" /></span>
+                    <span className="mt-2 block text-sm leading-6 text-white/45">Open the conversation workspace and try its learning modes. Responses are currently prototypes.</span>
+                    <span className="mt-4 inline-flex rounded-full border border-amber-200/20 bg-amber-200/[0.06] px-2.5 py-1 text-[11px] font-medium text-amber-100">Prototype · no live AI connected</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <section className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <BookOpen className="h-4 w-4 text-cyan-300" />
+                  Your activity
+                </div>
+                <p className="mt-3 text-sm leading-6 text-white/50" data-testid="activity-empty">
+                  {chatCount && chatCount > 0
+                    ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"} stored only in this browser.`
+                    : "Your learning activity will appear here as progress tracking is built. For now, prototype chats stay in this browser only."}
+                </p>
+                <p className="mt-4 text-xs text-white/30">No streaks or progress scores are invented.</p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Sparkles className="h-4 w-4 text-purple-300" />
+                  VeloLearn is growing
+                </div>
+                <p className="mt-2 text-sm leading-6 text-white/50">
+                  We're building toward a learning space that can turn your materials and questions into deeper understanding.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => changeView("sources")}
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-cyan-200 transition hover:text-cyan-100"
+                >
+                  Bring in your first source <ArrowUpRight className="h-4 w-4" />
+                </button>
+              </div>
+            </section>
+
+            <section aria-labelledby="status-heading" className="border-t border-white/10 pt-7">
+              <div className="mb-4">
+                <h2 id="status-heading" className="text-lg font-semibold text-white">
+                  {bionic("What works today")}
+                </h2>
+                <p className="mt-1 text-sm text-white/45">
+                  A transparent view of what's available, what's a prototype and what's still being built.
+                </p>
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2">
                 {statusItems.map((item) => {
                   const s = statusStyle[item.status];
                   return (
                     <li
                       key={item.label}
-                      className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3"
                     >
                       <div>
                         <p className="text-sm font-medium text-white">{bionic(item.label)}</p>
-                        <p className="mt-0.5 text-xs text-white/45">{item.detail}</p>
+                        <p className="mt-1 text-xs leading-5 text-white/40">{item.detail}</p>
                       </div>
-                      <span
-                        className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${s.className}`}
-                      >
-                        <s.icon className="h-3.5 w-3.5" />
+                      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium ${s.className}`}>
+                        <s.icon className="h-3 w-3" />
                         {s.text}
                       </span>
                     </li>
                   );
                 })}
               </ul>
-            </section>
-
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-sm font-medium text-white/80">Your activity</p>
-              <p className="mt-1 text-sm text-white/45" data-testid="activity-empty">
-                {chatCount && chatCount > 0
-                  ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"} stored only in this browser.`
-                  : "Nothing yet. Streaks, progress and goals will appear here once accounts exist and you start learning."}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => changeView("sources")}
-                  className="rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 px-5 py-2 text-sm font-semibold text-black"
-                >
-                  Read a PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeView("chat")}
-                  className="rounded-full border border-white/15 px-5 py-2 text-sm text-white/80 hover:text-white"
-                >
-                  Open the chat prototype
-                </button>
-              </div>
             </section>
           </div>
         )}
