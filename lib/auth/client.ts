@@ -3,6 +3,7 @@
 import type { AuthClientAdapter, AuthProvider, AuthResult } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/client";
 import { CHAT_STORAGE_BASE_KEY } from "@/lib/chat-storage";
+import { LEARNING_LIBRARY_BASE_KEY } from "@/lib/learning-library";
 
 const NOT_SET_UP = "Accounts aren't set up on this deployment yet.";
 const NETWORK = "We couldn't reach the sign-in service. Please try again.";
@@ -195,6 +196,9 @@ function createSupabaseAuthClient(): AuthClientAdapter {
         try {
           Object.keys(window.localStorage)
             .filter((key) => key.startsWith(CHAT_STORAGE_BASE_KEY))
+            .forEach((key) => window.localStorage.removeItem(key));
+          Object.keys(window.localStorage)
+            .filter((key) => key.startsWith(LEARNING_LIBRARY_BASE_KEY))
             .forEach((key) => window.localStorage.removeItem(key));
         } catch {
           // Storage unavailable; nothing to clear.
