@@ -31,37 +31,35 @@ function jsonError(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (!isAuthConfigured()) {
-    return jsonError("Please sign in to use this feature.", 401);
-  }
+  if (isAuthConfigured()) {
+    let data: { user: { id: string } | null };
+    let error: unknown;
+    try {
+      const supabase = await createClient();
+      const result = await supabase.auth.getUser();
+      data = result.data;
+      error = result.error;
+    } catch {
+      return jsonError("Please sign in to use this feature.", 401);
+    }
+    if (error || !data.user) {
+      return jsonError("Please sign in to use this feature.", 401);
+    }
 
-  let data: { user: { id: string } | null };
-  let error: unknown;
-  try {
-    const supabase = await createClient();
-    const result = await supabase.auth.getUser();
-    data = result.data;
-    error = result.error;
-  } catch {
-    return jsonError("Please sign in to use this feature.", 401);
-  }
-  if (error || !data.user) {
-    return jsonError("Please sign in to use this feature.", 401);
-  }
-
-  const limit = await consumeSharedRateLimit(
-    `neural-engine:${data.user.id}`,
-    10,
-    60,
-    createAdminClient(),
-  );
-  if (!limit.allowed) {
-    return jsonError(
-      limit.reason === "unavailable"
-        ? "Processing is temporarily unavailable."
-        : "Too many requests. Please wait before trying again.",
-      limit.reason === "unavailable" ? 503 : 429,
+    const limit = await consumeSharedRateLimit(
+      `neural-engine:${data.user.id}`,
+      10,
+      60,
+      createAdminClient(),
     );
+    if (!limit.allowed) {
+      return jsonError(
+        limit.reason === "unavailable"
+          ? "Processing is temporarily unavailable."
+          : "Too many requests. Please wait before trying again.",
+        limit.reason === "unavailable" ? 503 : 429,
+      );
+    }
   }
 
   // 1. Cheap checks first, before reading the upload.

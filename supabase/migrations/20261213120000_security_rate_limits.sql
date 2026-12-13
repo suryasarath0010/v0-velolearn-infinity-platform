@@ -5,6 +5,7 @@ create table if not exists public.security_rate_limits (
 );
 
 alter table public.security_rate_limits enable row level security;
+revoke all on table public.security_rate_limits from public, anon, authenticated, service_role;
 
 create or replace function public.consume_security_rate_limit(
   p_bucket_key text,
@@ -22,11 +23,16 @@ declare
   request_count integer;
 begin
   if p_bucket_key is null or length(p_bucket_key) = 0
-    or p_limit is null or p_limit < 1
-    or p_window_seconds is null or p_window_seconds < 1
+    or length(p_bucket_key) > 256
+    or p_bucket_key !~ '^(neural-engine|account-delete):[A-Za-z0-9_-]{1,128}$'
+    or p_limit is null or p_limit < 1 or p_limit > 1000
+    or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 86400
   then
     raise exception 'invalid rate-limit parameters';
   end if;
+
+  delete from public.security_rate_limits
+  where window_started_at < now_time - interval '7 days';
 
   insert into public.security_rate_limits (
     bucket_key,

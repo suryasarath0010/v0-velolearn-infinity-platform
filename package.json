@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:security": "playwright test tests/redirect.spec.ts tests/oauth-units.spec.ts tests/security-units.spec.ts tests/check-env.spec.ts",
     "check:env": "node scripts/check-env.mjs"
   },
   "dependencies": {

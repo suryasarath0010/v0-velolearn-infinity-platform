@@ -7,6 +7,24 @@ const nextConfig = {
     unoptimized: true,
   },
   async headers() {
+    let supabaseOrigin = "";
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (supabaseUrl) supabaseOrigin = new URL(supabaseUrl).origin;
+    } catch {
+      supabaseOrigin = "";
+    }
+    let remoteConnect = "";
+    if (supabaseOrigin) {
+      let websocketOrigin = supabaseOrigin;
+      if (supabaseOrigin.startsWith("https://")) {
+        websocketOrigin = `wss://${supabaseOrigin.slice("https://".length)}`;
+      } else if (supabaseOrigin.startsWith("http://")) {
+        websocketOrigin = `ws://${supabaseOrigin.slice("http://".length)}`;
+      }
+      remoteConnect = ` ${supabaseOrigin} ${websocketOrigin}`;
+    }
+    const remoteImage = supabaseOrigin ? ` ${supabaseOrigin}` : "";
     return [
       {
         source: "/(.*)",
@@ -14,7 +32,7 @@ const nextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co ws://localhost:* http://localhost:*; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+              `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:${remoteImage}; font-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*${remoteConnect}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
           },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
           { key: "X-Content-Type-Options", value: "nosniff" },

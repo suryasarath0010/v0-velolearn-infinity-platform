@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
   // Basic cross-site request protection: the request must come from this site.
   const origin = request.headers.get("origin");
-  if (!isAllowedRequestOrigin(origin, request.nextUrl.origin)) {
+  if (!isAllowedRequestOrigin(origin, request)) {
     return json({ error: "Request not allowed." }, 403);
   }
 
