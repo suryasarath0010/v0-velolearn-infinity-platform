@@ -1,49 +1,46 @@
 # VeloLearn Task Board
 
-Update this file when work starts, finishes, or is blocked. A checked box means the result has been verified, not merely attempted.
+A checked item means verified, not merely attempted.
 
-## P0 — Immediate project foundation
-- [x] Review dashboard PR #2, verify both GitHub Actions runs passed, and merge into `security/velolearn-remediation` (not `main`).
-- [x] Create the six-document Project Control Centre (PR #3 is open and draft).
-- [x] Read-only audit of both Supabase projects: table counts, row counts, RLS policies, migration history, storage bucket counts, Auth user counts and security advisors.
-- [ ] Review and merge PR #3 after checking its final diff.
-- [ ] Decide which existing Supabase project, if either, should become staging. No project changes until purpose is confirmed.
-- [x] Read-only inventory of Vercel projects and environment-variable metadata; current repo project has no configured env vars, and separate `velolearnai` project is linked to another repo.
-- [ ] Verify Vercel project/preview environment separation without changing production; preserve the separate `velolearnai` production project.
+## P0 — Project control
+- [x] Review dashboard PR #2 and verify both CI runs.
+- [x] Merge PR #2 into `security/velolearn-remediation` (not `main`).
+- [x] Create six Project Control Centre documents on a dedicated branch.
+- [x] Read-only audit of both Supabase projects and relevant security advisors.
+- [x] Read-only Vercel project/environment inventory.
+- [x] Verify PR #3 CI run 49142725129 succeeded and Vercel status check succeeded.
+- [ ] Correct stale PR/staging references, rerun checks, review and merge PR #3 into security branch only.
 
-## P1 — Supabase safety and staging
-- [ ] Review legacy `profiles` public SELECT policy and anon access to profile email before any reuse.
-- [ ] Replace client-side UPDATE paths for subscription entitlements and usage quotas with trusted server-side operations.
-- [ ] Review seven RLS-enabled legacy tables that currently have no policies; keep access denied until intended access is designed.
-- [ ] Review Supabase security advisors, including leaked-password protection and RLS performance findings.
-- [ ] Confirm intended grants for the platform-managed `rls_auto_enable` DDL event-trigger function.
-- [ ] Configure staging-only Supabase URL and public key.
-- [ ] Configure staging app origin and callback allowlist.
-- [ ] Apply security rate-limit migration to staging only.
-- [ ] Configure email delivery and templates.
-- [ ] Test signup, verification, login, logout and password recovery end-to-end.
-- [ ] Configure and test one social provider end-to-end.
-- [ ] Test account deletion with a disposable account.
-- [ ] Verify service-role key is server-only and rotate any previously exposed credential if not already rotated.
+## P1 — Staging and auth
+- [x] Record newer `VeloLearn` Supabase project as preferred staging candidate (proposed only).
+- [ ] Obtain approval before configuring the candidate project; keep both projects untouched meanwhile.
+- [ ] Design staging env-var and callback-origin isolation.
+- [ ] Review older project's public profile/email access and client-updatable entitlement/usage fields before reuse.
+- [ ] Design access policies for seven legacy tables with RLS enabled but no policies.
+- [ ] Review leaked-password protection and RLS advisor findings.
+- [ ] Confirm intended grants for `rls_auto_enable` DDL event-trigger function.
+- [ ] Apply migration to staging only after approval and recovery review.
+- [ ] Configure and test email/password and one OAuth provider.
+- [ ] Test account deletion with a disposable test account.
+- [ ] Verify server-only service-role secret and rotate any previously exposed credential if not already rotated.
 
 ## P2 — AI learning MVP
-- [ ] Compare AI providers for quality, privacy, retention, cost and age suitability.
-- [ ] Obtain guardian review/approval before creating paid provider accounts or commitments.
-- [ ] Implement server-side provider adapter.
-- [ ] Replace placeholder chat responses with real model responses.
-- [ ] Add source-grounded PDF explanation and summarisation.
-- [ ] Add notes, quizzes and flashcards with validation and editing.
+- [ ] Compare providers for quality, privacy, retention, cost and age suitability.
+- [ ] Guardian review before any paid provider account or commitment.
+- [ ] Implement server-side provider adapter and task orchestration.
+- [ ] Replace placeholder chat responses with real model responses after credentials are available.
+- [ ] Add source-grounded PDF explanations/summaries and editable generated artifacts.
 - [ ] Add rate limits, usage budgets, timeout and error handling.
 
 ## P3 — User-owned learning data
-- [ ] Design application schema.
-- [ ] Add migrations, RLS policies and cross-account tests together.
-- [ ] Persist sources, sessions and learning artifacts.
+- [ ] Design application schema and migrations.
+- [ ] Add RLS and cross-account tests with every user-owned table.
+- [ ] Persist sources, sessions and artifacts.
 - [ ] Implement export, retention and deletion.
 
 ## P4 — Learning intelligence and assessment
-- [ ] Learning DNA: explicit consent, transparency and user controls.
-- [ ] Knowledge graph and explainable knowledge-gap signals.
+- [ ] Learning DNA with explicit consent and user controls.
+- [ ] Knowledge graph and explainable gap signals.
 - [ ] Adaptive learning paths.
 - [ ] Exam Centre and assessment workflows.
 - [ ] Real progress dashboard and mistake intelligence.
@@ -61,20 +58,18 @@ Update this file when work starts, finishes, or is blocked. A checked box means 
 - [ ] Load, backup/restore and incident-response tests.
 - [ ] Production release review and explicit approval.
 
-## Completed / verified foundations
+## Verified foundations
 - [x] Next.js 16 / React 19 / TypeScript app foundation.
 - [x] Supabase Auth integration code and protected route/API patterns.
-- [x] Google/GitHub/Apple OAuth callback code; live provider round trips pending.
+- [x] Google/GitHub/Apple OAuth callback code (live provider round trips pending).
 - [x] PDF text extraction flow.
-- [x] Security remediation documented on `security/velolearn-remediation`.
-- [x] Learner dashboard merged into `security/velolearn-remediation`.
-- [x] GitHub CI workflow merged into `security/velolearn-remediation`; both PR #2 runs passed.
-- [x] Project Control Centre documents committed on `docs/project-control-centre`; PR #3 pending review.
-- [x] Supabase read-only audit completed; no database or project settings changed.
+- [x] Security remediation committed to security branch; live staging verification pending.
+- [x] Learner dashboard and CI workflow merged to security branch.
+- [x] Supabase and Vercel read-only audits completed; no settings/schema/data changed.
+- [x] PR #3 CI and Vercel status checks passed before documentation refresh; rerun required after refresh.
 
 ## Blocked / approval required
-- Production deployments and production configuration.
-- Production database changes and data deletion.
-- Destructive changes to existing Supabase projects or recovery branches.
+- Production deployments/configuration and production database changes.
+- Destructive changes to existing Supabase projects, data or recovery branches.
 - Paid services, purchases, provider subscriptions and legal agreements.
 - Any action requiring guardian ownership, consent or contractual acceptance.
