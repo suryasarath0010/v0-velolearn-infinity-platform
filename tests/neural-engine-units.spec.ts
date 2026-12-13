@@ -6,7 +6,9 @@ import {
 
 test.describe("PDF extraction summary", () => {
   test("normalizes whitespace while preserving page and word counts", () => {
-    expect(createPdfExtractionSummary("  cell\n division   basics ", 2, 3)).toEqual({
+    expect(
+      createPdfExtractionSummary("  cell\n division   basics ", 2, 3),
+    ).toEqual({
       pages: 2,
       words: 3,
       preview: "cell division basics",
