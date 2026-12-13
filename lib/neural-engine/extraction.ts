@@ -12,7 +12,7 @@ export function createPdfExtractionSummary(
   pages: number,
   words: number,
 ): PdfExtractionSummary {
-  const normalizedText = text.replace(/\\s+/g, " ").trim();
+  const normalizedText = text.replace(/\s+/g, " ").trim();
   return {
     pages,
     words,
