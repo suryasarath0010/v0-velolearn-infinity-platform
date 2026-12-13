@@ -108,6 +108,9 @@ function createSupabaseAuthClient(): AuthClientAdapter {
           provider,
           options: {
             redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+            // Always let the person pick which Google account to use, so a
+            // shared computer never signs in silently as the previous user.
+            ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
           },
         });
         if (error) return fail(isNetworkError(error) ? NETWORK : "We couldn't start that sign-in. Please try again.");
