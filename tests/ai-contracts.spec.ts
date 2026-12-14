@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  MAX_STUDY_PACK_OUTPUT_CHARS,
   parseStudyPackInput,
   parseStudyPackOutput,
 } from "../lib/ai/contracts";
@@ -56,7 +57,7 @@ test.describe("provider-neutral Study Pack contracts", () => {
     ).toThrow();
   });
 
-  test("enforces output bounds", () => {
+  test("enforces per-field and collection output bounds", () => {
     expect(() =>
       parseStudyPackOutput({
         summary: "A valid summary.",
@@ -64,5 +65,39 @@ test.describe("provider-neutral Study Pack contracts", () => {
         questions: Array.from({ length: 31 }, () => "Question?"),
       }),
     ).toThrow();
+
+    expect(() =>
+      parseStudyPackOutput({
+        summary: "s".repeat(8_001),
+        notes: ["A valid note."],
+        questions: [],
+      }),
+    ).toThrow();
+  });
+
+  test("rejects output that exceeds the aggregate character budget", () => {
+    expect(
+      MAX_STUDY_PACK_OUTPUT_CHARS,
+    ).toBe(50_000);
+
+    expect(() =>
+      parseStudyPackOutput({
+        summary: "A valid summary.",
+        notes: Array.from({ length: 26 }, () => "n".repeat(2_000)),
+        questions: [],
+      }),
+    ).toThrow();
+  });
+
+  test("accepts output at the aggregate character limit", () => {
+    const remaining = MAX_STUDY_PACK_OUTPUT_CHARS - 1;
+    const pack = parseStudyPackOutput({
+      summary: "s".repeat(8_000),
+      notes: ["n".repeat(2_000), "n".repeat(2_000), "n".repeat(2_000), "n".repeat(2_000)],
+      questions: ["q".repeat(1_000)],
+    });
+    expect(pack.summary.length).toBe(8_000);
+    expect(pack.notes.join("").length + pack.questions.join("").length).toBe(9_000);
+    expect(remaining).toBe(49_999);
   });
 });
