@@ -99,19 +99,3 @@ export async function releaseAiUsage(
     // The database expires abandoned reservations after ten minutes.
   }
 }
-
-/** Character units are a temporary provider-neutral proxy, not token billing. */
-export function calculateAiCharacterUnits(
-  inputCharacters: number,
-  outputCharacters: number,
-): number {
-  if (
-    !Number.isSafeInteger(inputCharacters) ||
-    !Number.isSafeInteger(outputCharacters) ||
-    inputCharacters < 0 ||
-    outputCharacters < 0
-  ) {
-    throw new RangeError("AI character usage must be non-negative integers.");
-  }
-  return inputCharacters + outputCharacters;
-}
