@@ -123,7 +123,7 @@ export function validateBenchmarkDataset(input: unknown): DatasetValidationResul
     }
 
     const labels = new Set(item.annotations.map((annotation) => annotation.verdict));
-    if (labels.size > 1 && !item.adjudication) {
+    if (labels.size > 1 && !item.adjudication && dataset.status !== "in_review") {
       errors.push(`${prefix}: reviewer disagreement requires adjudication`);
     }
 
