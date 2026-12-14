@@ -97,15 +97,15 @@ export async function generateStudyPackWithProvider(
   });
 
   try {
-    const providerOutput = await Promise.race([
-      Promise.resolve().then(() =>
-        provider.generateStudyPack({
-          documentText,
-          signal: controller.signal,
-        }),
-      ),
-      aborted,
-    ]);
+    // Invoke synchronously so a cancellation cannot be followed by a deferred
+    // adapter invocation in the next microtask.
+    const providerPromise = Promise.resolve(
+      provider.generateStudyPack({
+        documentText,
+        signal: controller.signal,
+      }),
+    );
+    const providerOutput = await Promise.race([providerPromise, aborted]);
 
     if (input.signal.aborted) throw new AiRequestAbortedError();
     if (timedOut) throw new AiRequestTimeoutError();
