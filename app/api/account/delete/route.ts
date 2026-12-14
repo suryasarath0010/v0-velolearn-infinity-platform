@@ -25,11 +25,22 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return json({ error: "Please sign in first." }, 401);
 
+  // Check the privileged client before rate limiting so missing service-role
+  // configuration gets the documented "not enabled" response, not a generic
+  // rate-limit infrastructure error. Keep this client for the whole request.
+  const admin = createAdminClient();
+  if (!admin) {
+    return json(
+      { error: "Account deletion isn't enabled on this deployment yet." },
+      501,
+    );
+  }
+
   const limit = await consumeSharedRateLimit(
     `account-delete:${data.user.id}`,
     5,
     10 * 60,
-    createAdminClient(),
+    admin,
   );
   if (!limit.allowed) {
     return json(
@@ -50,14 +61,6 @@ export async function POST(request: NextRequest) {
   }
   if (confirm !== "DELETE") {
     return json({ error: 'Type "DELETE" to confirm.' }, 400);
-  }
-
-  const admin = createAdminClient();
-  if (!admin) {
-    return json(
-      { error: "Account deletion isn't enabled on this deployment yet." },
-      501,
-    );
   }
 
   // Revoke refresh sessions before deleting the Auth user. Deleting a user
