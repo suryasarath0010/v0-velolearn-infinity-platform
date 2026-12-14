@@ -62,6 +62,7 @@ jobs:
             'tests/neural-engine-ai.spec.ts' \
             'tests/oauth-*.spec.ts' \
             'tests/auth-configured.spec.ts' \
+            'tests/session-revocation.spec.ts' \
             'playwright.config.ts')"
           if [[ -z "$files" ]]; then
             echo "No tracked AI/auth files to lint."
