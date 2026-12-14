@@ -103,7 +103,9 @@ from public.manage_benchmark_role_assignment(
   'Approved synthetic dataset reviewer'
 );
 
-do $$
+reset role;
+
+do $
 begin
   if not exists (
     select 1 from private.benchmark_role_assignments
@@ -117,6 +119,9 @@ begin
 end;
 $$;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000001', true);
+
 select * from public.manage_benchmark_role_assignment(
   'revoke',
   'b1000000-0000-4000-8000-000000000002',
@@ -126,7 +131,9 @@ select * from public.manage_benchmark_role_assignment(
   'Reviewer assignment ended'
 );
 
-do $$
+reset role;
+
+do $
 begin
   if not exists (
     select 1 from private.benchmark_role_assignments
@@ -136,11 +143,9 @@ begin
     raise exception 'revoke RPC did not revoke the expected assignment';
   end if;
 end;
-$$;
+$;
 
-reset role;
-
-do $$
+do $
 begin
   if (select count(*) from private.benchmark_role_audit) <> 2 then
     raise exception 'grant and revoke must each create one audit event';
