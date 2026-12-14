@@ -1,4 +1,5 @@
 import type { StudyPackContract } from "@/lib/ai/contracts";
+import type { PdfPageSpan } from "@/lib/neural-engine/pdf-source";
 
 export type StudyPackSourceTargetType = "summary" | "note" | "question";
 export type SourceMatchStatus = "linked" | "unlinked";
@@ -9,6 +10,7 @@ export interface StudyPackSourceReference {
   start: number;
   end: number;
   quote: string;
+  pageNumbers: number[];
 }
 
 export interface StudyPackSourceLink {
@@ -21,6 +23,7 @@ export interface StudyPackSourceLink {
 export interface StudyPackSourceIntelligence {
   method: "exact_text_match";
   sourceLength: number;
+  pageCount: number;
   links: StudyPackSourceLink[];
   invalidEvidenceCount: number;
   limitation: string;
@@ -30,13 +33,15 @@ const MAX_MATCHES_PER_QUOTE = 10;
 
 /**
  * Resolve provider-supplied quotations against the exact extracted source.
- * Offsets are JavaScript string offsets (UTF-16 code units), not PDF page
- * numbers. A match proves only that the quoted text exists in the source;
+ * Offsets are JavaScript string offsets (UTF-16 code units). Page numbers
+ * come from the page-preserving PDF extraction map. A match proves only that
+ * the quoted text exists in the source;
  * it does not prove that the generated statement is fully supported or true.
  */
 export function resolveStudyPackSourceIntelligence(
   sourceText: string,
   pack: StudyPackContract,
+  pageSpans: PdfPageSpan[] = [],
 ): StudyPackSourceIntelligence {
   const targets: Array<{ targetType: StudyPackSourceTargetType; targetIndex: number }> = [
     { targetType: "summary", targetIndex: 0 },
@@ -64,6 +69,9 @@ export function resolveStudyPackSourceIntelligence(
           start,
           end,
           quote: item.quote,
+          pageNumbers: pageSpans
+            .filter((page) => page.start < page.end && start < page.end && end > page.start)
+            .map((page) => page.pageNumber),
         });
         matchCount += 1;
         searchFrom = end;
@@ -90,8 +98,9 @@ export function resolveStudyPackSourceIntelligence(
   return {
     method: "exact_text_match",
     sourceLength: sourceText.length,
+    pageCount: pageSpans.length,
     links,
     invalidEvidenceCount,
-    limitation: "A text match confirms only that the quoted passage exists in the extracted source. It does not establish that the generated content is fully supported, accurate, or complete. Character offsets refer to merged extracted text, not PDF page numbers.",
+    limitation: "A text match confirms only that the quoted passage exists in the extracted source. It does not establish that the generated content is fully supported, accurate, or complete. Character offsets refer to the joined extracted text. Page numbers are the original one-based PDF page positions.",
   };
 }
