@@ -14,6 +14,11 @@
 - `lib/entitlements/usage.ts` calls server-only database RPCs. The usage ledger
   stores counts and plan only, never document text, generated content,
   filenames, prompts, or provider responses.
+- `GET /api/entitlements/usage` authenticates the current learner, resolves
+  their plan server-side, and returns aggregate current-month usage only.
+- The signed-in dashboard displays the learner's plan, monthly limit, used
+  units, remaining units, period and the temporary character-based accounting
+  explanation. The UI never accepts a plan ID or usage count from the browser.
 - Reservations are serialized per account and UTC calendar month. Abandoned
   reservations expire after ten minutes; the route's execution ceiling is
   shorter. Database concurrency tests verify that parallel requests cannot
@@ -45,7 +50,9 @@ read or write the usage ledger directly; only the narrow reservation,
 settlement, and release RPCs are executable by `service_role`.
 
 The migration is committed to the feature branch only. It has not been applied
-to staging or production. Applying it to staging requires separate review and
+to staging or production. The dashboard summary uses a separate restricted
+RPC, which returns only aggregate totals and cannot expose individual ledger
+events. Applying it to staging requires separate review and
 authorization by the project/account owner.
 
 ## Not implemented
