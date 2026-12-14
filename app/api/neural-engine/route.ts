@@ -306,7 +306,8 @@ export async function POST(request: Request) {
             (pack.title?.length ?? 0) +
             pack.summary.length +
             pack.notes.reduce((total, note) => total + note.length, 0) +
-            pack.questions.reduce((total, question) => total + question.length, 0);
+            pack.questions.reduce((total, question) => total + question.length, 0) +
+            (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0);
           const actualUsageUnits = calculateAiCharacterUnits(
             text.length,
             outputCharacters,
