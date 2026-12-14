@@ -80,7 +80,7 @@ account data.
 - Treat dataset contents and reviewer rationales as untrusted text. Do not
   store secrets or unrelated personal information in audit metadata.
 
-## Audit-event contract for the future persistence layer\n\n`lib/ai/benchmark-audit.ts` now defines a strict, minimal event schema and a helper that takes actor identity and time from trusted server context. It rejects arbitrary metadata and learner-content fields. This is not durable or tamper-proof storage; append-only persistence and database enforcement remain future work.
+## Audit events for benchmark data operations (future)\n\n`lib/ai/benchmark-audit.ts` defines a strict, minimal event schema for future annotation/adjudication/privacy-review data operations. It rejects arbitrary metadata and learner-content fields, but it is not itself durable storage. Role grant/revoke events are already persisted separately by the private append-only `benchmark_role_audit` table and the audited role-management RPC described above.
 
 Every mutation should append a server-generated, append-only event containing
 only: event ID, dataset ID, actor user ID, action, target case/annotation ID
@@ -89,9 +89,7 @@ must derive actor identity and timestamp; clients cannot choose them. Audit
 events should not contain source text, claim text, annotation rationale,
 access tokens, IP addresses, or arbitrary request payloads.
 
-A future migration should deny all direct `anon` and `authenticated`
-table access, enable RLS as defense in depth, and grant only narrowly scoped
-server-side access. Any security-definer database function must live in a
+Any future persistence migration for benchmark content events should deny direct `anon` and `authenticated` table access, enable RLS as defense in depth, and grant only narrowly scoped server-side access. Any security-definer database function must live in a
 non-exposed schema, pin `search_path`, validate the authenticated actor,
 and have EXECUTE revoked from PUBLIC by default. Prefer ordinary server-side
 queries over security-definer functions when possible.
