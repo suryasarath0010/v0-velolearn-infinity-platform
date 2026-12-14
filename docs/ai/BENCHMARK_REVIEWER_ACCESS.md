@@ -42,7 +42,7 @@ need a separate evaluator role with controlled access.
 - Treat dataset contents and reviewer rationales as untrusted text. Do not
   store secrets or unrelated personal information in audit metadata.
 
-## Audit-event contract for the future persistence layer
+## Audit-event contract for the future persistence layer\n\n`lib/ai/benchmark-audit.ts` now defines a strict, minimal event schema and a helper that takes actor identity and time from trusted server context. It rejects arbitrary metadata and learner-content fields. This is not durable or tamper-proof storage; append-only persistence and database enforcement remain future work.
 
 Every mutation should append a server-generated, append-only event containing
 only: event ID, dataset ID, actor user ID, action, target case/annotation ID
