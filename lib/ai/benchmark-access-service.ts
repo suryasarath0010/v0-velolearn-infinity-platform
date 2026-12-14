@@ -16,10 +16,11 @@ export type BenchmarkAccessServiceResult =
 
 /**
  * Resolves the caller from the verified Supabase session, then asks a
- * server-only RPC for the caller's assignments. The RPC is intentionally
- * absent until the private role store is reviewed and implemented. Any
- * missing configuration, RPC error, malformed result, or policy error denies
- * access; there is no request/JWT metadata fallback.
+ * server-only RPC for the caller's currently effective assignments. The RPC
+ * reads a private table and is executable only by service_role. Any missing
+ * configuration, RPC error, malformed result, or policy error denies access;
+ * there is no request/JWT metadata fallback. An empty result is a normal
+ * deny (not an implicit reviewer role).
  */
 export async function authorizeCurrentBenchmarkUser(input: {
   datasetId: string;
