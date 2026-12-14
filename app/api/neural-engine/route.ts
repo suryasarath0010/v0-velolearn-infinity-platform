@@ -18,9 +18,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
 import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
+import { calculateAiCharacterUnits } from "@/lib/entitlements/policy";
 import { resolveAiEntitlements } from "@/lib/entitlements/server";
 import {
-  calculateAiCharacterUnits,
   releaseAiUsage,
   reserveAiUsage,
   settleAiUsage,
