@@ -99,3 +99,59 @@ export async function releaseAiUsage(
     // The database expires abandoned reservations after ten minutes.
   }
 }
+
+
+export type AiUsageSummary = {
+  usedUnits: number;
+  monthlyLimitUnits: number;
+  remainingUnits: number;
+  monthStart: string;
+  monthEnd: string;
+};
+
+/** Read aggregate usage for the UTC month; never exposes ledger rows. */
+export async function getAiUsageSummary(
+  client: SupabaseClient,
+  userId: string,
+  monthlyLimitUnits: number,
+): Promise<AiUsageSummary | null> {
+  try {
+    const { data, error } = await client.rpc("get_ai_usage_summary", {
+      p_user_id: userId,
+      p_monthly_limit_units: monthlyLimitUnits,
+    });
+    if (error) return null;
+
+    const result = readRpcResult(data) as (RpcResult & {
+      used_units?: unknown;
+      monthly_limit_units?: unknown;
+      remaining_units?: unknown;
+      month_start?: unknown;
+      month_end?: unknown;
+    }) | null;
+
+    if (
+      !result ||
+      typeof result.used_units !== "number" ||
+      !Number.isSafeInteger(result.used_units) ||
+      typeof result.monthly_limit_units !== "number" ||
+      !Number.isSafeInteger(result.monthly_limit_units) ||
+      typeof result.remaining_units !== "number" ||
+      !Number.isSafeInteger(result.remaining_units) ||
+      typeof result.month_start !== "string" ||
+      typeof result.month_end !== "string"
+    ) {
+      return null;
+    }
+
+    return {
+      usedUnits: Math.max(0, result.used_units),
+      monthlyLimitUnits: result.monthly_limit_units,
+      remainingUnits: Math.max(0, result.remaining_units),
+      monthStart: result.month_start,
+      monthEnd: result.month_end,
+    };
+  } catch {
+    return null;
+  }
+}
