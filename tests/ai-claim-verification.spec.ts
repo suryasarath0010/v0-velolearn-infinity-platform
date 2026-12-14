@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { assessClaimWithVerifier, abstainingClaimVerifier } from "../lib/ai/claim-verification";
-import { CLAIM_VERIFICATION_SMOKE_SET } from "../lib/ai/claim-verification-benchmark";
+import {
+  CLAIM_VERIFICATION_BENCHMARK,
+  CLAIM_VERIFICATION_BENCHMARK_LIMITATION,
+  CLAIM_VERIFICATION_BENCHMARK_VERSION,
+  CLAIM_VERIFICATION_SMOKE_SET,
+} from "../lib/ai/claim-verification-benchmark";
 import { scoreClaimVerifier } from "../lib/ai/claim-verification-evaluation";
 
 test.describe("semantic claim verification safety boundary", () => {
@@ -35,19 +40,32 @@ test.describe("semantic claim verification safety boundary", () => {
     expect(assessment.verifierId).toBeNull();
   });
 
-  test("includes entailed, contradicted and insufficient-evidence benchmark cases", () => {
-    expect(CLAIM_VERIFICATION_SMOKE_SET.map((item) => item.expected)).toEqual([
-      "entailed",
-      "contradicted",
-      "insufficient_evidence",
-      "contradicted",
-      "insufficient_evidence",
-    ]);
+  test("benchmark is versioned, diverse and explicitly synthetic", () => {
+    expect(CLAIM_VERIFICATION_BENCHMARK_VERSION).toBe("synthetic-smoke-v2");
+    expect(CLAIM_VERIFICATION_BENCHMARK.length).toBeGreaterThanOrEqual(20);
+    expect(CLAIM_VERIFICATION_BENCHMARK_LIMITATION).toContain("not expert-labelled");
+    expect(new Set(CLAIM_VERIFICATION_BENCHMARK.map((item) => item.category)).size).toBeGreaterThanOrEqual(7);
+    expect(CLAIM_VERIFICATION_SMOKE_SET).toBe(CLAIM_VERIFICATION_BENCHMARK);
+    expect(new Set(CLAIM_VERIFICATION_BENCHMARK.map((item) => item.id)).size).toBe(CLAIM_VERIFICATION_BENCHMARK.length);
   });
 
-  test("reports abstention separately from accuracy", () => {
+  test("reports abstention separately from accuracy and builds confusion matrix", () => {
     const metrics = scoreClaimVerifier(
-      CLAIM_VERIFICATION_SMOKE_SET,
+      CLAIM_VERIFICATION_BENCHMARK,
+      CLAIM_VERIFICATION_BENCHMARK.map((item) => item.expected),
+    );
+    expect(metrics.total).toBe(CLAIM_VERIFICATION_BENCHMARK.length);
+    expect(metrics.evaluated).toBe(metrics.total);
+    expect(metrics.abstained).toBe(0);
+    expect(metrics.coverage).toBe(1);
+    expect(metrics.accuracy).toBe(1);
+    expect(metrics.macroF1).toBe(1);
+    expect(metrics.confusionMatrix.entailed.entailed).toBeGreaterThan(0);
+  });
+
+  test("abstentions reduce coverage and are counted in their gold-class row", () => {
+    const metrics = scoreClaimVerifier(
+      CLAIM_VERIFICATION_BENCHMARK.slice(0, 5),
       ["entailed", "abstain", "insufficient_evidence", "contradicted", "abstain"],
     );
     expect(metrics.total).toBe(5);
@@ -55,10 +73,28 @@ test.describe("semantic claim verification safety boundary", () => {
     expect(metrics.abstained).toBe(2);
     expect(metrics.coverage).toBe(0.6);
     expect(metrics.accuracy).toBe(2 / 3);
+    expect(metrics.confusionMatrix.entailed.abstain).toBe(0);
+    expect(metrics.confusionMatrix.contradicted.abstain).toBe(1);
+    expect(metrics.confusionMatrix.insufficient_evidence.abstain).toBe(1);
   });
 
-  test("rejects incomplete benchmark prediction sets", () => {
-    expect(() => scoreClaimVerifier(CLAIM_VERIFICATION_SMOKE_SET, ["abstain"])).toThrow();
+  test("all-abstain output has zero coverage and no misleading accuracy", () => {
+    const metrics = scoreClaimVerifier(CLAIM_VERIFICATION_BENCHMARK, Array(20).fill("abstain"));
+    expect(metrics.coverage).toBe(0);
+    expect(metrics.accuracy).toBeNull();
+    expect(metrics.abstained).toBe(20);
+  });
+
+  test("rejects incomplete prediction sets, duplicate IDs and invalid verdicts", () => {
+    expect(() => scoreClaimVerifier(CLAIM_VERIFICATION_BENCHMARK, ["abstain"])).toThrow();
+    expect(() => scoreClaimVerifier(
+      [CLAIM_VERIFICATION_BENCHMARK[0], CLAIM_VERIFICATION_BENCHMARK[0]],
+      ["abstain", "abstain"],
+    )).toThrow(/unique/);
+    expect(() => scoreClaimVerifier(
+      [CLAIM_VERIFICATION_BENCHMARK[0]],
+      ["maybe" as "abstain"],
+    )).toThrow(/unknown verdict/);
   });
 
   test("invalid verifier output remains review-required", async () => {
