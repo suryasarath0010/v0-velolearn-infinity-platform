@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { calculateAiCharacterUnits } from "../lib/entitlements/usage";
+import { calculateAiCharacterUnits } from "../lib/entitlements/policy";
 
 test.describe("AI monthly character allowance units", () => {
   test("charges input and output characters together", () => {
