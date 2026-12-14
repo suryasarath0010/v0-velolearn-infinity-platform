@@ -61,6 +61,7 @@ jobs:
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
             'tests/neural-engine-ai.spec.ts' \
+            'components/dashboard/usage-card.tsx' \
             'tests/neural-engine-access.spec.ts' \
             'tests/oauth-*.spec.ts' \
             'tests/auth-configured.spec.ts' \
