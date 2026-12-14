@@ -33,9 +33,27 @@ security invoker
 set search_path = pg_catalog, private
 as $$
 begin
+  -- Permit only FK-driven identity anonymization on account deletion. Every
+  -- other field must remain byte-for-byte unchanged; ordinary edits still fail.
+  if tg_op = 'UPDATE'
+    and new.id = old.id
+    and (new.actor_id is not distinct from old.actor_id
+      or (old.actor_id is not null and new.actor_id is null))
+    and (new.target_user_id is not distinct from old.target_user_id
+      or (old.target_user_id is not null and new.target_user_id is null))
+    and new.assignment_id = old.assignment_id
+    and new.operation = old.operation
+    and new.role = old.role
+    and new.dataset_id = old.dataset_id
+    and new.reason_code = old.reason_code
+    and new.occurred_at = old.occurred_at
+  then
+    return new;
+  end if;
+
   raise exception using errcode = '55000', message = 'benchmark audit records are append-only';
 end;
-$$;
+$;
 
 revoke all on function private.reject_benchmark_audit_mutation() from public, anon, authenticated, service_role;
 
