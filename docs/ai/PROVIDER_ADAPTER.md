@@ -8,21 +8,28 @@ server-side seam implemented in `lib/ai/provider.ts`.
 An adapter implements `AiProvider`:
 
 - A stable, non-secret provider identifier.
-- A `generateStudyPack` method accepting extracted document text and an
-  `AbortSignal`.
-- An untrusted return value. Adapters must not bypass application validation.
+- A `generateStudyPack` method accepting bounded extracted document text and
+  an `AbortSignal`.
+- A requirement to respect cancellation and return untrusted structured data.
+- No credentials or provider-specific objects exposed to browser code.
 
 The shared `generateStudyPackWithProvider` orchestration boundary:
 
 1. Rejects requests that were already cancelled.
-2. Invokes the selected adapter with the cancellation signal.
-3. Discards a result if cancellation occurred while the adapter was running.
-4. Validates the returned value using the strict Study Pack schema in
+2. Validates and bounds document text before calling an adapter (100,000
+   characters maximum).
+3. Enforces a 30-second default deadline and a hard 120-second maximum.
+4. Passes a combined cancellation signal to the adapter and rejects late output.
+5. Converts provider failures to a generic application error so raw provider
+   messages and account details are not returned to the UI.
+6. Validates the returned value using the strict Study Pack schema in
    `lib/ai/contracts.ts`.
 
 Malformed or unexpected provider output is rejected rather than passed to the
 UI. Provider-specific SDK objects must be converted to the shared contract by
-the adapter.
+the adapter. Output validation does not establish factual correctness,
+source-faithfulness, or safety; those require separate moderation and
+evaluation controls.
 
 ## Not implemented yet
 
@@ -31,6 +38,8 @@ the adapter.
 - No retries, automatic failover, token accounting, or provider-specific
   moderation are claimed by this seam.
 - The existing Neural Engine intentionally remains in its unconfigured state.
+- A timed-out adapter receives an aborted signal, but adapters must honor that
+  signal to stop their underlying network work.
 
 Before connecting a provider, VeloLearn needs an approved provider decision,
 adult/guardian and legal review for the intended under-18 audience, server-only
@@ -39,5 +48,6 @@ controls. Provider terms must not be bypassed through an intermediary.
 
 ## Tests
 
-Synthetic tests cover valid and invalid adapter output, cancellation before
-the adapter is called, and cancellation while the adapter is running.
+Synthetic tests cover bounded input validation, strict output validation,
+cancellation before and during adapter execution, enforced timeout behavior,
+sanitized provider failures, and invalid timeout settings.
