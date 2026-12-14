@@ -104,9 +104,20 @@ begin
   )
   where dataset_id is null;
 
-  if result_count <> 3 or matching_count <> 2 or global_count <> 1 then
+  if result_count <> 2 or matching_count <> 1 or global_count <> 1 then
     raise exception 'RPC must return only matching and global assignments; got total %, matching %, global %',
       result_count, matching_count, global_count;
+  end if;
+
+
+  if exists (
+    select 1
+    from public.get_benchmark_role_assignments(
+      '00000000-0000-0000-0000-0000000000c2',
+      'claim-eval-demo'
+    )
+  ) then
+    raise exception 'user without assignments must receive an empty result';
   end if;
 
   if exists (
