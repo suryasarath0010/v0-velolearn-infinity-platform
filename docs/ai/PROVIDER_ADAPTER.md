@@ -1,0 +1,62 @@
+# AI Provider Adapter Contract
+
+VeloLearn currently has no connected AI provider. This document describes the
+server-side seam implemented in `lib/ai/provider.ts`.
+
+## Contract
+
+An adapter implements `AiProvider`:
+
+- A stable, non-secret provider identifier.
+- A `generateStudyPack` method accepting bounded extracted document text and
+  an `AbortSignal`.
+- A requirement to respect cancellation and return untrusted structured data.
+- No credentials or provider-specific objects exposed to browser code.
+
+`createNeuralEngine(registry, selectedProviderId)` composes the explicit registry
+with the shared orchestration boundary. A provider must be both registered and
+explicitly selected. The application's default engine uses an empty registry
+and selects no provider, so `isAiConfigured()` remains false and
+`generateStudyPack()` continues to return an honest unconfigured error.
+
+The shared `generateStudyPackWithProvider` orchestration boundary:
+
+1. Rejects requests that were already cancelled.
+2. Validates and bounds document text before calling an adapter (100,000
+   characters maximum). The PDF route preserves extraction results and returns
+   a clear length-limit warning when a document exceeds this AI-task limit.
+3. Enforces a 30-second default deadline and a hard 120-second maximum.
+4. Passes a combined cancellation signal to the adapter and rejects late output.
+5. Converts invalid input and provider failures to generic application errors
+   so raw schema issues, provider messages, and account details are not returned
+   to the UI.
+6. Validates the returned value using the strict Study Pack schema in
+   `lib/ai/contracts.ts`.
+
+Malformed or unexpected provider output is rejected rather than passed to the
+UI. Provider-specific SDK objects must be converted to the shared contract by
+the adapter. Output validation does not establish factual correctness,
+source-faithfulness, or safety; those require separate moderation and
+evaluation controls.
+
+## Not implemented yet
+
+- No provider is registered or selected.
+- No provider SDK, credentials, gateway, billing, or API calls are configured.
+- No retries, automatic failover, token accounting, or provider-specific
+  moderation are claimed by this seam.
+- The existing Neural Engine intentionally remains in its unconfigured state.
+- A timed-out adapter receives an aborted signal, but adapters must honor that
+  signal to stop their underlying network work.
+
+Before connecting a provider, VeloLearn needs an approved provider decision,
+adult/guardian and legal review for the intended under-18 audience, server-only
+credential configuration, privacy review, and provider-specific safety
+controls. Provider terms must not be bypassed through an intermediary.
+
+## Tests
+
+Synthetic tests cover bounded input validation, strict output validation,
+cancellation before and during adapter execution, enforced timeout behavior,
+sanitized provider failures, invalid timeout settings, explicit registry
+selection, and the application's unconfigured default.
