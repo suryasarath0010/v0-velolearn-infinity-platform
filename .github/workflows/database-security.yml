@@ -1,0 +1,95 @@
+name: Database Security Tests
+
+on:
+  pull_request:
+    branches:
+      - security/velolearn-remediation
+      - integration/latest-plus-backend
+  push:
+    branches:
+      - security/velolearn-remediation
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-security:
+    name: PostgreSQL grants, RLS and rate-limit concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/velolearn_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: velolearn_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d velolearn_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y postgresql-client
+
+      - name: Create Supabase-like API roles and event-trigger function
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+
+          CREATE FUNCTION public.rls_auto_enable()
+          RETURNS event_trigger
+          LANGUAGE plpgsql
+          SECURITY DEFINER
+          SET search_path = pg_catalog
+          AS $$
+          BEGIN
+            NULL;
+          END;
+          $$;
+          SQL
+
+      - name: Apply security migrations to disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261213120000_security_rate_limits.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261214130000_revoke_rls_auto_enable_execute.sql
+
+      - name: Verify RLS, table grants and function privileges
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security_migrations.test.sql
+
+      - name: Verify atomic rate limiting under concurrent requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          pids=()
+
+          for i in $(seq 1 10); do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qAt -c "SET ROLE service_role; SELECT (public.consume_security_rate_limit('neural-engine:ci_parallel', 3, 60)->>'allowed')::boolean;" > "$tmpdir/$i" &
+            pids+=("$!")
+          done
+
+          for pid in "${pids[@]}"; do
+            wait "$pid"
+          done
+
+          allowed_count="$(grep -h '^t$' "$tmpdir"/* | wc -l | tr -d ' ')"
+          if [[ "$allowed_count" -ne 3 ]]; then
+            echo "Expected exactly 3 allowed requests out of 10; got $allowed_count."
+            cat "$tmpdir"/*
+            exit 1
+          fi
+
+          echo "Exactly 3 of 10 concurrent requests were allowed."
