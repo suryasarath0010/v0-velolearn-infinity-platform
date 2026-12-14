@@ -29,17 +29,24 @@ need a separate evaluator role with controlled access.
   narrow RPC `get_benchmark_role_assignments`.
 - The RPC receives the verified session user ID and requested dataset ID;
   callers cannot supply either a role or an assignment.
-- The RPC and private role store do not exist yet. Until they are deliberately
-  added and reviewed, the RPC call fails and the service returns
-  `unavailable`. It never grants access as a fallback.
+- The private role store and lookup RPC now exist in migration
+  `20261214160000_benchmark_reviewer_roles.sql`. The table lives in the
+  unexposed `private` schema, has RLS enabled, and grants the server role
+  read-only access. The RPC is `SECURITY INVOKER`, pins its search path, and
+  is executable only by `service_role`.
+- The RPC returns only currently effective rows for the verified user and
+  requested dataset (plus global assignments), with a hard result ceiling.
+  Empty results are a normal denial; missing configuration, RPC errors, and
+  malformed or oversized results remain unavailable/denied. No assignment
+  rows are seeded by the migration.
 
 The future RPC contract is deliberately narrow: accept only
 `p_user_id uuid` and `p_dataset_id text`, and return at most 100 rows with
 exactly `user_id`, `role`, `dataset_id`, `granted_by`, `granted_at`,
 and `revoked_at`. The server derives `p_user_id` from `auth.getUser()`;
-the route accepts only the dataset and action. The RPC must be callable only
-by the server's service role, must read from the private assignment store,
-and must not return rationale, email, profile, or unrelated account data.
+the route accepts only the dataset and action. The RPC is callable only by the server's service role, reads from the private
+assignment store, and does not return rationale, email, profile, or unrelated
+account data.
 - `POST /api/benchmark/authorize` accepts only a bounded JSON object with
   `datasetId` and `action`; unknown fields are rejected. It returns 401 for
   missing authentication, 403 for a valid but unauthorized assignment, and
@@ -90,13 +97,16 @@ queries over security-definer functions when possible.
 
 ## Not implemented yet
 
-- No reviewer-role or audit tables or `get_benchmark_role_assignments` RPC have been created.
-- No Supabase migration has been generated or applied.
+- The private reviewer-role table and read-only lookup RPC exist; no audit table or assignment-management API exists.
+- The migration has been committed but has not been applied to any hosted Supabase project.
 - No reviewer data routes, UI, invitations, or account assignments exist; the authorization-check endpoint is not a data API.
 - The policy module remains pure; the server service authenticates and calls the intentionally missing role-store RPC.
-- No real reviewer or learner data is present.
+- No real reviewer assignments or learner data are present. New assignments require trusted database-owner provisioning until a separately reviewed management workflow exists.
 
-Before adding persistence, create the migration with the Supabase CLI in the
-project's development workflow, inspect current Supabase docs and advisors,
-test RLS and privilege boundaries against disposable PostgreSQL, and obtain
-adult/account-owner review before any hosted database migration is applied.
+The migration and disposable-PostgreSQL SQL test are committed. The CI job
+creates a throwaway PostgreSQL 16 instance, models Supabase API roles (including
+`service_role` BYPASSRLS), applies the migrations, and checks grants, RLS,
+function security mode, dataset scoping, empty assignments, invalid parameters,
+and the server-only invocation path. Wait for that CI run to pass before
+considering any hosted migration. Hosted application still requires adult /
+account-owner review.
