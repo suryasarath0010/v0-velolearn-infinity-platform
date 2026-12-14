@@ -9,6 +9,7 @@ on:
     branches:
       - feature/learning-hub
       - security/velolearn-remediation
+      - feat/ai-task-contracts
 
 permissions:
   contents: read
