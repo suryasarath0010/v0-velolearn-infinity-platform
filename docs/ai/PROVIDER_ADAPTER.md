@@ -130,8 +130,8 @@ for the same extracted text and offsets.
 **Important limitation:** an exact text match proves only that the quoted
 passage exists. It does not prove that the generated claim is fully supported,
 accurate, or complete. These labels are therefore text-link statuses, not
-truth or factuality scores. Offsets refer to merged extracted text, not PDF
-pages; page-level citations require page-preserving extraction first.
+truth or factuality scores. Offsets refer to the joined extracted text. The
+page-aware PDF extraction map preserves original one-based page positions.
 
 
 ## Page-aware PDF citations
