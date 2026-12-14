@@ -132,3 +132,22 @@ passage exists. It does not prove that the generated claim is fully supported,
 accurate, or complete. These labels are therefore text-link statuses, not
 truth or factuality scores. Offsets refer to merged extracted text, not PDF
 pages; page-level citations require page-preserving extraction first.
+
+
+## Page-aware PDF citations
+
+PDF extraction now uses unpdf's per-page text mode and constructs the exact
+joined source text sent to the AI alongside one-based page spans. When a
+provider returns a source quotation, the server verifies it against that exact
+text and attaches every original PDF page whose extracted text overlaps the
+verified quotation. The browser displays those page numbers and extracted-text
+positions.
+
+Blank pages remain in the page map so page numbering does not drift. A
+quotation that crosses a page boundary can reference both pages. If a
+quotation is found in the joined text but cannot be mapped to a non-empty page
+span, the UI says the page is unavailable rather than guessing.
+
+This is still exact-quotation provenance, not semantic fact checking. PDF text
+extraction can omit scanned/image-only content or have reading-order issues;
+the citation only identifies where the extracted quote appeared.
