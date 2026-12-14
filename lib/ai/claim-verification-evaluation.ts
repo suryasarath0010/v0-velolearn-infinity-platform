@@ -79,9 +79,11 @@ export function scoreClaimVerifier(
     const falsePositive = predicted - truePositive;
     const precision = predicted === 0 ? null : truePositive / predicted;
     const recall = support === 0 ? null : truePositive / support;
-    const f1 = precision === null || recall === null || precision + recall === 0
+    const f1 = support === 0
       ? null
-      : 2 * precision * recall / (precision + recall);
+      : precision === null || recall === null || precision + recall === 0
+        ? 0
+        : 2 * precision * recall / (precision + recall);
     return [label, {
       support,
       predicted,
