@@ -46,5 +46,28 @@ jobs:
       - name: Type-check
         run: pnpm exec tsc --noEmit
 
+      - name: Lint AI and authentication surfaces
+        shell: bash
+        run: |
+          files="$(git ls-files \
+            'lib/ai/*.ts' \
+            'lib/neural-engine/ai.ts' \
+            'lib/auth/*.ts' \
+            'lib/supabase/*.ts' \
+            'app/auth/**/route.ts' \
+            'app/api/account/delete/route.ts' \
+            'components/auth/*.tsx' \
+            'components/account/account-settings.tsx' \
+            'tests/ai-*.spec.ts' \
+            'tests/neural-engine-ai.spec.ts' \
+            'tests/oauth-*.spec.ts' \
+            'tests/auth-configured.spec.ts' \
+            'playwright.config.ts')"
+          if [[ -z "$files" ]]; then
+            echo "No tracked AI/auth files to lint."
+          else
+            pnpm exec eslint $files
+          fi
+
       - name: Run end-to-end tests
         run: pnpm test:e2e
