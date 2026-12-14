@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { consumeSharedRateLimit } from "@/lib/security/rate-limit";
 import { isAuthConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -32,7 +33,20 @@ function jsonError(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (isAuthConfigured()) {
+  const aiConfigured = isAiConfigured();
+  const authConfigured = isAuthConfigured();
+
+  // Never allow anonymous requests to reach a configured AI provider. A
+  // deployment may still offer PDF text extraction without AI or auth, but
+  // enabling AI requires the authenticated, rate-limited path below.
+  if (requiresAuthenticatedAiAccess(aiConfigured, authConfigured)) {
+    return jsonError(
+      "AI processing is temporarily unavailable until authentication is configured.",
+      503,
+    );
+  }
+
+  if (authConfigured) {
     let data: { user: { id: string } | null };
     let error: unknown;
     try {
@@ -191,7 +205,7 @@ export async function POST(request: Request) {
 
         // Without an AI service we stop here and report only what is true:
         // the document was read. No notes, summary or questions are invented.
-        if (!isAiConfigured()) {
+        if (!aiConfigured) {
           send("complete", {
             title: metaTitle || file.name.replace(/\.pdf$/i, ""),
             extraction,
