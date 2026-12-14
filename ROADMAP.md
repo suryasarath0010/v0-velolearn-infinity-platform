@@ -10,7 +10,7 @@ Prove a trustworthy learning loop before expanding into the full ecosystem.
 - [x] Learner dashboard PR #2 merged into `security/velolearn-remediation`.
 - [x] PR #2 GitHub Actions checks passed.
 - [x] Finalise and squash-merge PR #3 into the security branch after documentation corrections and passing checks.
-- [x] Integrate the browser-local PDF Learning Library through PR #5 with storage validation and end-to-end coverage.
+- [x] Integrate the browser-local PDF Learning Library through PR #5 with storage validation and end-to-end coverage.\n- [x] Fix PDF extraction metadata preservation across AI-enabled, AI-disabled and AI-failure outcomes through PR #6; CI and Preview passed.
 - [x] Preserve `main`, recovery branches and both Supabase projects.
 - [x] Inspect Vercel Preview/environment metadata read-only.
 
