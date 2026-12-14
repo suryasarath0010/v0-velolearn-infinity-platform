@@ -14,7 +14,7 @@ create table private.benchmark_role_assignments (
     check (role in ('reviewer', 'adjudicator', 'privacy_reviewer', 'dataset_admin')),
   dataset_id text
     check (dataset_id is null or dataset_id ~ '^[a-z][a-z0-9-]{2,79}$'),
-  granted_by uuid not null references auth.users(id) on delete restrict,
+  granted_by uuid references auth.users(id) on delete set null,
   granted_at timestamptz not null default now(),
   revoked_at timestamptz,
   constraint benchmark_role_assignment_revocation_order
