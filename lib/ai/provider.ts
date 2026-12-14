@@ -1,3 +1,4 @@
+import { getPlanEntitlements } from "@/lib/entitlements/catalog";
 import {
   parseStudyPackInput,
   parseStudyPackOutput,
