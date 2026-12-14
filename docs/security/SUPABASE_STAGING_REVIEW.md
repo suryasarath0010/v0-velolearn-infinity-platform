@@ -2,11 +2,11 @@
 
 **Project:** `VeloLearn` (`hogtzpclamgriozgifbr`, `eu-west-1`)
 **Review date:** 2026-12-14
-**Scope:** Read-only inspection of the staging candidate. No database changes were made.
+**Scope:** Staging-only review and controlled verification. No application data existed in this project, and no production project was changed.
 
 ## Finding: public execution privilege on the RLS auto-enable event-trigger function
 
-Supabase's security advisor reports two warnings for `public.rls_auto_enable()`:
+Supabase initially reported two warnings for `public.rls_auto_enable()`:
 
 - `anon_security_definer_function_executable`
 - `authenticated_security_definer_function_executable`
@@ -15,34 +15,46 @@ Read-only catalog inspection confirmed:
 
 - The function returns PostgreSQL's `event_trigger` pseudo-type.
 - It is `SECURITY DEFINER`, owned by `postgres`, with `search_path = pg_catalog`.
-- Its ACL is `NULL`, meaning the default function privileges apply; PostgreSQL grants `EXECUTE` to `PUBLIC` by default.
-- `anon`, `authenticated`, and `service_role` consequently have effective `EXECUTE` privilege.
-- The function is attached to the enabled `ensure_rls` event trigger for `ddl_command_end`.
-- The function body only processes table-creation DDL commands in the `public` schema and attempts to enable RLS. Exceptions are logged rather than raised.
+- Its ACL was `NULL`, meaning the default function privileges applied; PostgreSQL grants `EXECUTE` to `PUBLIC` by default.
+- `anon`, `authenticated`, and `service_role` consequently had effective `EXECUTE` privilege.
+- The function was attached to the enabled `ensure_rls` event trigger for `ddl_command_end`.
+- The function body processes table-creation DDL commands in the `public` schema and attempts to enable RLS. Exceptions are logged rather than raised.
 
-The advisor describes the function as callable through the PostgREST RPC surface. Because the function returns `event_trigger` and is registered as an event-trigger function, do not assume that a normal SQL/RPC invocation can execute it successfully. Confirm its direct-call behavior only in a controlled staging test. The unnecessary public ACL is still worth removing.
+The advisor described the function as callable through the PostgREST RPC surface. Because the function returns `event_trigger` and is registered as an event-trigger function, direct SQL/RPC invocation was not assumed to be possible and was not attempted.
 
-## Proposed narrow remediation — NOT APPLIED
+## Remediation applied
 
-After the Supabase project owner (an adult/guardian) reviews and approves, consider:
+After the project owner reviewed and approved the staging change, the following narrow permission change was applied:
 
 ```sql
 REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC;
 ```
 
-The catalog currently shows no explicit per-role ACL entries, so the default `PUBLIC` grant is the source of the effective grants observed for `anon` and `authenticated`. Revoking from `PUBLIC` should remove inherited execute access without changing the event-trigger definition or its owner.
+This removed inherited execute access without changing the function owner, security mode, search path, or event-trigger definition. No function was moved, dropped, or disabled.
 
-Do not change the function to `SECURITY INVOKER`, move it, or drop/disable the event trigger as part of this narrow remediation: those changes could break the automatic RLS guard.
+## Verification results
 
-## Required verification after approval
+All checks below were performed against the staging project:
 
-1. Re-query `has_function_privilege` for `anon`, `authenticated`, and `service_role`; each should return false.
-2. Confirm `postgres` remains the function owner and the `ensure_rls` event trigger remains enabled and attached to `public.rls_auto_enable()`.
-3. In an isolated staging test, create a disposable table in `public` and verify that RLS is enabled automatically.
-4. Remove the disposable table after the test, then rerun Supabase security advisors.
-5. Confirm the two function-execution warnings are gone and no new security warnings were introduced.
+1. `has_function_privilege` returned:
+   - `anon`: `false`
+   - `authenticated`: `false`
+   - `service_role`: `false`
+   - `postgres`: `true`
+2. The function owner remained `postgres`.
+3. The `ensure_rls` event trigger remained enabled and attached to `rls_auto_enable()`.
+4. A uniquely named disposable table was created in `public`. Catalog inspection confirmed `relrowsecurity = true` immediately after creation.
+5. The disposable table was dropped successfully. A follow-up `to_regclass` check returned `NULL`; no test table remained.
+6. Supabase security checks completed with zero findings (`lints: []`, security check status `complete`).
 
-Because the staging project currently has no application tables, users, or storage buckets, this is a low-data-risk candidate for an approved configuration test, but it is still a live database permission change and is intentionally not performed by this sprint.
+**Result:** the default execute grant is removed, and automatic RLS enablement was verified in staging. No application tables, user records, or storage buckets were added.
+
+## Scope and remaining limitations
+
+- This was a staging-only change. No production database or production configuration was touched.
+- No real student data was used.
+- The test verifies the event trigger enables RLS on a newly created public table; it does not prove that future application tables have correct row-level policies. RLS enabled with no policies is restrictive by default, but application policy design still requires separate review.
+- The `rls_auto_enable()` function's direct RPC-call behavior was not tested.
 
 ## References
 
