@@ -32,6 +32,7 @@ export interface NeuralEngineResult {
   summary?: string;
   notes?: string[];
   questions?: string[];
+  warning?: string;
 }
 
 interface NeuralEngineProps {
@@ -152,10 +153,15 @@ export function NeuralEngine({
             onComplete?.(engineResult);
             // Only mark the steps that really ran. A document that was just
             // read (no AI) completes steps 1 and 2 and nothing else.
+            const hasStudyPack = Boolean(
+              engineResult.summary ||
+                engineResult.notes?.length ||
+                engineResult.questions?.length,
+            );
             setCompletedStages(
-              engineResult.extraction
-                ? [0, 1]
-                : stages.map((_, index) => index),
+              hasStudyPack
+                ? stages.map((_, index) => index)
+                : [0, 1],
             );
             setStatus("complete");
           },
@@ -193,6 +199,10 @@ export function NeuralEngine({
     setStatus("cancelled");
   }
 
+  const hasStudyPack = Boolean(
+    result?.summary || result?.notes?.length || result?.questions?.length,
+  );
+
   const progress =
     status === "reading"
       ? readProgress
@@ -218,7 +228,11 @@ export function NeuralEngine({
             Neural Engine
           </p>
           <p className="mt-0.5 text-xs font-medium text-white/65">
-            {statusMessage(status, activeStage, Boolean(result?.extraction))}
+            {statusMessage(
+              status,
+              activeStage,
+              Boolean(result?.extraction && !hasStudyPack),
+            )}
           </p>
         </div>
         <button
@@ -368,7 +382,7 @@ export function NeuralEngine({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs font-semibold text-cyan-100">
                     <Sparkles className="h-3.5 w-3.5" />
-                    {result?.extraction ? "Document read" : "Study pack ready"}
+                    {hasStudyPack ? "Study pack ready" : "Document read"}
                   </div>
                   <h3 className="mt-1 truncate text-[15px] font-semibold text-white">
                     {result?.title || "Your learning results"}
@@ -382,12 +396,25 @@ export function NeuralEngine({
                     {result.extraction.pages === 1 ? "page" : "pages"} ·{" "}
                     {result.extraction.words.toLocaleString("en")} words read
                   </p>
-                  <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
-                    AI study notes aren&apos;t available yet. VeloLearn has not
-                    created any notes, summary or questions from this
-                    document. Below is the text we extracted, so you can check
-                    it was read correctly.
-                  </p>
+                  {result.warning ? (
+                    <p
+                      role="status"
+                      className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85"
+                    >
+                      {result.warning}
+                    </p>
+                  ) : !hasStudyPack ? (
+                    <p className="mt-3 rounded-xl border border-amber-200/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
+                      AI study notes aren&apos;t available yet. VeloLearn has not
+                      created any notes, summary or questions from this
+                      document. Below is the text we extracted, so you can check
+                      it was read correctly.
+                    </p>
+                  ) : (
+                    <p className="mt-3 rounded-xl border border-emerald-200/15 bg-emerald-200/[0.04] p-3 text-xs leading-5 text-emerald-100/80">
+                      Your AI study pack is based on this extracted source text.
+                    </p>
+                  )}
                   <p className="mt-3 text-xs font-medium text-white/40">
                     Extracted text{result.extraction.truncated ? " (first part)" : ""}
                   </p>
@@ -748,5 +775,6 @@ function normalizeResult(data: Record<string, unknown>): NeuralEngineResult {
           (question): question is string => typeof question === "string",
         )
       : undefined,
+    warning: typeof data.warning === "string" ? data.warning : undefined,
   };
 }

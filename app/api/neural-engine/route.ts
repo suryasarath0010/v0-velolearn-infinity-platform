@@ -1,4 +1,5 @@
 import { extractText, getDocumentProxy, getMeta } from "unpdf";
+import { createPdfExtractionSummary } from "@/lib/neural-engine/extraction";
 import {
   AiNotConfiguredError,
   generateStudyPack,
@@ -185,21 +186,15 @@ export async function POST(request: Request) {
           );
           return;
         }
+        const extraction = createPdfExtractionSummary(text, totalPages, wordCount);
         send("stage", { stage: 2, status: "complete" });
 
         // Without an AI service we stop here and report only what is true:
         // the document was read. No notes, summary or questions are invented.
         if (!isAiConfigured()) {
-          const flat = text.replace(/\s+/g, " ").trim();
-          const PREVIEW_CHARS = 2000;
           send("complete", {
             title: metaTitle || file.name.replace(/\.pdf$/i, ""),
-            extraction: {
-              pages: totalPages,
-              words: wordCount,
-              preview: flat.slice(0, PREVIEW_CHARS),
-              truncated: flat.length > PREVIEW_CHARS,
-            },
+            extraction,
           });
           return;
         }
@@ -214,18 +209,21 @@ export async function POST(request: Request) {
           send("stage", { stage: 5, status: "complete" });
           send("complete", {
             title: pack.title || metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
             summary: pack.summary,
             notes: pack.notes,
             questions: pack.questions,
           });
         } catch (error) {
-          if (error instanceof AiNotConfiguredError) {
-            fail(
-              `We read your PDF (${totalPages} ${totalPages === 1 ? "page" : "pages"}, about ${wordCount.toLocaleString("en")} words), but turning it into study notes needs an AI service that isn't connected yet.`,
-            );
-          } else {
-            fail("Something went wrong while creating your study notes.");
-          }
+          const warning =
+            error instanceof AiNotConfiguredError
+              ? "We read your PDF, but AI study notes are not available because no AI service is connected. The extracted text is available below."
+              : "We read your PDF, but could not create AI study notes this time. The extracted text is available below.";
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning,
+          });
           return;
         }
       } catch {
