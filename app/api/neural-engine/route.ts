@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { extractText, getDocumentProxy, getMeta } from "unpdf";
 import { createPdfExtractionSummary } from "@/lib/neural-engine/extraction";
 import {
@@ -18,7 +19,12 @@ import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
 import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
 import { resolveAiEntitlements } from "@/lib/entitlements/server";
-import { recordAiUsageEvent } from "@/lib/entitlements/usage";
+import {
+  calculateAiCharacterUnits,
+  releaseAiUsage,
+  reserveAiUsage,
+  settleAiUsage,
+} from "@/lib/entitlements/usage";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -54,6 +60,7 @@ export async function POST(request: Request) {
   let authenticatedUserId: string | null = null;
   let aiPlanId: VeloLearnPlanId = "free";
   let aiOutputLimit = getPlanEntitlements("free").ai.studyPackOutputChars;
+  let aiMonthlyLimitUnits = getPlanEntitlements("free").ai.monthlyCharacterUnits;
 
   if (authConfigured) {
     let data: { user: { id: string } | null };
@@ -98,6 +105,7 @@ export async function POST(request: Request) {
       }
       aiPlanId = resolved.planId;
       aiOutputLimit = resolved.entitlements.ai.studyPackOutputChars;
+      aiMonthlyLimitUnits = resolved.entitlements.ai.monthlyCharacterUnits;
     }
   }
 
@@ -249,35 +257,76 @@ export async function POST(request: Request) {
           return;
         }
 
-        // Stages 3-5 need an AI service.
-        send("stage", { stage: 3 });
+        // Reserve monthly character allowance atomically before any AI call.
+        // Character units are a temporary provider-neutral proxy until a real
+        // provider exposes token usage and cost metadata.
+        if (!adminClient || !authenticatedUserId) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning: "AI usage controls are temporarily unavailable. Please try again later.",
+          });
+          return;
+        }
+
+        const usageRequestId = randomUUID();
+        const reservation = await reserveAiUsage(adminClient, {
+          requestId: usageRequestId,
+          userId: authenticatedUserId,
+          planId: aiPlanId,
+          inputCharacters: text.length,
+          reservedOutputCharacters: aiOutputLimit,
+          monthlyLimitUnits: aiMonthlyLimitUnits,
+        });
+
+        if (!reservation.allowed) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning:
+              reservation.reason === "monthly_limit"
+                ? "You've reached this plan's monthly AI allowance. Your allowance will renew next month."
+                : "AI usage controls are temporarily unavailable. Please try again later.",
+          });
+          return;
+        }
+
+        // Stages 3-5 need an AI service. A failed or cancelled request releases
+        // its reservation; successful output is charged only after settlement.
+        let usageSettled = false;
         try {
+          send("stage", { stage: 3 });
           const pack = await generateStudyPack(text, request.signal, {
             maxOutputChars: aiOutputLimit,
           });
           if (stopped()) return;
 
-          if (
-            !adminClient ||
-            !authenticatedUserId ||
-            !(await recordAiUsageEvent(adminClient, {
-              userId: authenticatedUserId,
-              planId: aiPlanId,
-              inputCharacters: text.length,
-              outputCharacters:
-                (pack.title?.length ?? 0) +
-                pack.summary.length +
-                pack.notes.reduce((total, note) => total + note.length, 0) +
-                pack.questions.reduce((total, question) => total + question.length, 0),
-            }))
-          ) {
+          const outputCharacters = calculateAiCharacterUnits(
+            0,
+            (pack.title?.length ?? 0) +
+              pack.summary.length +
+              pack.notes.reduce((total, note) => total + note.length, 0) +
+              pack.questions.reduce((total, question) => total + question.length, 0),
+          );
+          usageSettled = await settleAiUsage(
+            adminClient,
+            usageRequestId,
+            authenticatedUserId,
+            outputCharacters,
+          );
+
+          if (!usageSettled) {
             send("complete", {
               title: metaTitle || file.name.replace(/\.pdf$/i, ""),
               extraction,
-              warning: "We read your PDF, but couldn't securely record AI usage. Please try again later.",
+              warning: "We created your study pack but couldn't confirm its usage record. Please try again later.",
             });
             return;
           }
+
+          // Input and output character counts are both charged to the monthly
+          // allowance; the SQL settlement combines them atomically.
+          calculateAiCharacterUnits(text.length, outputCharacters);
           send("stage", { stage: 3, status: "complete" });
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
@@ -298,7 +347,10 @@ export async function POST(request: Request) {
             extraction,
             warning,
           });
-          return;
+        } finally {
+          if (!usageSettled) {
+            await releaseAiUsage(adminClient, usageRequestId, authenticatedUserId);
+          }
         }
       } catch {
         fail("Something went wrong while processing your document.");
