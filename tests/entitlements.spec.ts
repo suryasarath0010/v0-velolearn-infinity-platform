@@ -55,6 +55,21 @@ test.describe("server-resolved subscription entitlements", () => {
     }, now)).toBe("free");
   });
 
+  test("missing billing period end never grants indefinite paid access", () => {
+    expect(resolvePlanFromSubscription({
+      plan_id: "ultra",
+      status: "active",
+      current_period_start: null,
+      current_period_end: null,
+    }, now)).toBe("free");
+    expect(resolvePlanFromSubscription({
+      plan_id: "ultra",
+      status: "canceled",
+      current_period_start: null,
+      current_period_end: null,
+    }, now)).toBe("free");
+  });
+
   test("unknown plan IDs cannot grant paid entitlements", () => {
     expect(resolvePlanFromSubscription({
       plan_id: "founder-infinite",
