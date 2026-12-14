@@ -9,7 +9,7 @@
 
 VeloLearn should own its AI orchestration and learning logic. External model providers should be replaceable inference services, not the application architecture.
 
-The current implementation has one deliberate integration seam at `lib/neural-engine/ai.ts`. `generateStudyPack()` is a stub that throws `AiNotConfiguredError`; `isAiConfigured()` returns false. PDF extraction is independent and already returns a bounded extraction result even when AI generation is unavailable. Preserve that honest behavior.
+The application-facing integration seam is `lib/neural-engine/ai.ts`. Draft PR #8 now composes an explicit provider registry with the validated orchestration boundary through `createNeuralEngine()`. The default application engine has an empty registry and no selected provider, so `generateStudyPack()` still throws `AiNotConfiguredError` and `isAiConfigured()` returns false. PDF extraction is independent and already returns a bounded extraction result even when AI generation is unavailable. Preserve that honest behavior.
 
 **Proposed direction:** introduce a provider-neutral AI application layer behind authenticated server routes. Evaluate OpenAI and Anthropic for a possible first provider. Do not select or connect a provider until the legal, safety, privacy, cost, and quality gates below are met.
 
@@ -52,7 +52,7 @@ Keep all model calls on the server. No provider keys or gateway credentials may 
 - `lib/ai/contracts.ts` — bounded Study Pack input schema (100,000 characters), strict output schema, and parse helpers.
 - `lib/ai/provider.ts` — provider-neutral adapter interface, cancellation propagation, 30-second default timeout (120-second hard maximum), safe provider-error handling, and output validation.
 - `lib/ai/registry.ts` — explicit provider registry that starts empty and rejects invalid or duplicate provider IDs.
-- `lib/neural-engine/ai.ts` — remains intentionally unconfigured; no adapter is selected or registered by the application.
+- `lib/neural-engine/ai.ts` — adds a testable engine factory that composes the registry and orchestration layer; the default application engine remains intentionally unconfigured with no adapter selected or registered.
 
 These are isolated foundations, not a connected AI feature. PR #8 remains a draft and has not been merged.
 
