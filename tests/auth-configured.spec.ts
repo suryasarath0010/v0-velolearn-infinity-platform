@@ -40,8 +40,11 @@ test.describe("auth switched on, service unreachable", () => {
       reason: "Approved synthetic dataset reviewer",
     };
 
-    const noOrigin = await request.post("/api/benchmark/roles", { data: payload });
-    expect(noOrigin.status()).toBe(403);
+    const invalidOrigin = await request.post("/api/benchmark/roles", {
+      data: payload,
+      headers: { Origin: "null" },
+    });
+    expect(invalidOrigin.status()).toBe(403);
 
     const crossOrigin = await request.post("/api/benchmark/roles", {
       data: payload,
