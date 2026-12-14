@@ -61,7 +61,7 @@ The security branch includes:
 - `tests/oauth-units.spec.ts` and `tests/redirect.spec.ts`: focused redirect/provider validation.
 - `tests/session-revocation.spec.ts`: honest password-change messaging when other-session revocation succeeds or cannot be confirmed.
 
-GitHub Actions run `49286875719` completed successfully for TypeScript, focused AI/auth lint, and browser end-to-end tests on commit `0d6695b`. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured. The subsequent migration/documentation commits are undergoing their own CI run.
+GitHub Actions run `49291375014` completed successfully on commit `41310a3` for TypeScript, focused AI/auth lint, and browser end-to-end tests after the durable RLS migration and AI safety/privacy architecture documentation were added. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured.
 
 **Staging rate-limit dependency:** The repository contains
 `supabase/migrations/20261213120000_security_rate_limits.sql`, which creates
