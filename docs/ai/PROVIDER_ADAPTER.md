@@ -173,3 +173,31 @@ does not label claims as factually true or "supported". Semantic entailment
 evaluation, contradiction detection, calibrated confidence, and expert review
 remain future work and are required before treating claim verification as a
 reliable factuality control.
+
+
+## Semantic verification readiness and benchmark harness
+
+A provider-neutral verifier contract and offline benchmark harness are present
+in:
+
+- `lib/ai/claim-verification.ts`
+- `lib/ai/claim-verification-benchmark.ts`
+- `lib/ai/claim-verification-evaluation.ts`
+
+The verifier verdict vocabulary is `entailed`, `contradicted`, and
+`insufficient_evidence`. The current default verifier always abstains. Even a
+test verifier that returns "entailed" is not promoted: a configured verifier
+must first pass a separately reviewed, representative benchmark and safety
+review. The current assessment therefore remains `review_required`.
+
+The synthetic smoke set includes direct entailment, negation, numeric conflict,
+missing evidence, and related-but-unsupported examples. The scoring harness
+reports per-class precision/recall/F1, accuracy on non-abstained examples, and
+coverage; abstentions are not counted as correct. This tiny synthetic set only
+tests evaluator wiring and is not evidence of model quality.
+
+No semantic model, provider SDK, credentials, or external calls are enabled.
+A real verifier requires a representative expert-labelled dataset, adversarial
+and multilingual cases, calibration and error analysis, privacy/safety review,
+and adult/guardian approval for any provider or live learner data. Until then,
+VeloLearn must continue to label these claims as requiring review.
