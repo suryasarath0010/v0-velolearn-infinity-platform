@@ -53,6 +53,8 @@ export class AiProviderRequestError extends Error {
 export interface AiExecutionOptions {
   /** Testable/configurable within the hard maximum; defaults to 30 seconds. */
   timeoutMs?: number;
+  /** Server-resolved subscription cap; defaults to the Free entitlement. */
+  maxOutputChars?: number;
 }
 
 /**
@@ -126,7 +128,10 @@ export async function generateStudyPackWithProvider(
     if (input.signal.aborted) throw new AiRequestAbortedError();
     if (timedOut) throw new AiRequestTimeoutError();
 
-    return parseStudyPackOutput(providerOutput);
+    const maxOutputChars =
+      options.maxOutputChars ??
+      getPlanEntitlements("free").ai.studyPackOutputChars;
+    return parseStudyPackOutput(providerOutput, maxOutputChars);
   } catch (error) {
     if (input.signal.aborted) throw new AiRequestAbortedError();
     if (timedOut) throw new AiRequestTimeoutError();
