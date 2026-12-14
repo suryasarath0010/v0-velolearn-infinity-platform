@@ -80,9 +80,16 @@ export async function generateStudyPackWithProvider(
 
   const controller = new AbortController();
   let timedOut = false;
+  let rejectOnAbort: (() => void) | undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    rejectOnAbort = () => reject(new AiRequestAbortedError());
+    controller.signal.addEventListener("abort", rejectOnAbort, { once: true });
+  });
+
   const abortFromCaller = () => controller.abort();
   input.signal.addEventListener("abort", abortFromCaller, { once: true });
-  // Close the race between the initial check and listener registration.
+  // Register the internal abort listener first, then close the race between
+  // the initial check and caller-listener registration.
   if (input.signal.aborted) controller.abort();
 
   const timeout = setTimeout(() => {
@@ -90,13 +97,9 @@ export async function generateStudyPackWithProvider(
     controller.abort();
   }, timeoutMs);
 
-  let rejectOnAbort: (() => void) | undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(new AiRequestAbortedError());
-    controller.signal.addEventListener("abort", rejectOnAbort, { once: true });
-  });
-
   try {
+    if (controller.signal.aborted) throw new AiRequestAbortedError();
+
     // Invoke synchronously so a cancellation cannot be followed by a deferred
     // adapter invocation in the next microtask.
     const providerPromise = Promise.resolve(
