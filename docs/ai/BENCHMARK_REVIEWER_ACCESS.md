@@ -22,6 +22,28 @@ The held-out test split is restricted to dataset administrators to reduce
 reviewer contamination. This is a conservative first policy and may later
 need a separate evaluator role with controlled access.
 
+## Implemented server boundary (role store intentionally absent)
+
+- `lib/ai/benchmark-access-service.ts` authenticates each caller with
+  `auth.getUser()`, then uses a server-only service-role client to call the
+  narrow RPC `get_benchmark_role_assignments`.
+- The RPC receives the verified session user ID and requested dataset ID;
+  callers cannot supply either a role or an assignment.
+- The RPC and private role store do not exist yet. Until they are deliberately
+  added and reviewed, the RPC call fails and the service returns
+  `unavailable`. It never grants access as a fallback.
+- `POST /api/benchmark/authorize` accepts only a bounded JSON object with
+  `datasetId` and `action`; unknown fields are rejected. It returns 401 for
+  missing authentication, 403 for a valid but unauthorized assignment, and
+  503 when the trusted store or its RPC is unavailable. Responses are
+  no-store. A supplied Origin must match the request origin.
+- `parseBenchmarkRoleStoreRows` accepts only the exact, bounded snake_case
+  row shape expected from the trusted RPC; malformed, extra-field, oversized,
+  or non-array results fail closed.
+- The endpoint is an authorization check only. It does not expose benchmark
+  data or perform mutations. Every future data route must call the service
+  again immediately before reading or mutating its resource.
+
 ## Mandatory server integration rules
 
 - Authenticate every request with Supabase Auth using `auth.getUser()`; do
@@ -60,10 +82,10 @@ queries over security-definer functions when possible.
 
 ## Not implemented yet
 
-- No reviewer-role or audit tables have been created.
+- No reviewer-role or audit tables or `get_benchmark_role_assignments` RPC have been created.
 - No Supabase migration has been generated or applied.
-- No reviewer API routes, UI, invitations, or account assignments exist.
-- The policy module does not authenticate users or fetch assignments itself.
+- No reviewer data routes, UI, invitations, or account assignments exist; the authorization-check endpoint is not a data API.
+- The policy module remains pure; the server service authenticates and calls the intentionally missing role-store RPC.
 - No real reviewer or learner data is present.
 
 Before adding persistence, create the migration with the Supabase CLI in the
