@@ -37,6 +37,33 @@ function formatMonth(start: string, end: string) {
   }).format(endDate)}`;
 }
 
+async function fetchUsageSummary(signal?: AbortSignal): Promise<UsageSummary> {
+  const response = await fetch("/api/entitlements/usage", {
+    method: "GET",
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  const body = (await response.json()) as Partial<UsageSummary> & { error?: string };
+  if (!response.ok) {
+    throw new Error(body.error || "We couldn't load your monthly usage.");
+  }
+  if (
+    typeof body.planId !== "string" ||
+    typeof body.planLabel !== "string" ||
+    typeof body.monthlyLimitUnits !== "number" ||
+    typeof body.usedUnits !== "number" ||
+    typeof body.remainingUnits !== "number" ||
+    typeof body.monthStart !== "string" ||
+    typeof body.monthEnd !== "string" ||
+    typeof body.unitLabel !== "string" ||
+    typeof body.accountingNote !== "string"
+  ) {
+    throw new Error("The usage response was incomplete. Please try again.");
+  }
+  return body as UsageSummary;
+}
+
 export function UsageCard() {
   const [summary, setSummary] = useState<UsageSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,28 +73,7 @@ export function UsageCard() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/entitlements/usage", {
-        method: "GET",
-        cache: "no-store",
-        headers: { Accept: "application/json" },
-        signal,
-      });
-      const body = (await response.json()) as Partial<UsageSummary> & { error?: string };
-      if (!response.ok) {
-        throw new Error(body.error || "We couldn't load your monthly usage.");
-      }
-      if (
-        typeof body.planLabel !== "string" ||
-        typeof body.monthlyLimitUnits !== "number" ||
-        typeof body.usedUnits !== "number" ||
-        typeof body.remainingUnits !== "number" ||
-        typeof body.monthStart !== "string" ||
-        typeof body.monthEnd !== "string" ||
-        typeof body.accountingNote !== "string"
-      ) {
-        throw new Error("The usage response was incomplete. Please try again.");
-      }
-      setSummary(body as UsageSummary);
+      setSummary(await fetchUsageSummary(signal));
     } catch (caught) {
       if (caught instanceof Error && caught.name === "AbortError") return;
       setError(caught instanceof Error ? caught.message : "We couldn't load your monthly usage.");
@@ -78,9 +84,20 @@ export function UsageCard() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadUsage(controller.signal);
+    fetchUsageSummary(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setSummary(result);
+      })
+      .catch((caught: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(caught instanceof Error ? caught.message : "We couldn't load your monthly usage.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
-  }, [loadUsage]);
+  }, []);
 
   const percentage = summary && summary.monthlyLimitUnits > 0
     ? Math.min(100, Math.max(0, (summary.usedUnits / summary.monthlyLimitUnits) * 100))
