@@ -37,7 +37,7 @@ test.describe("auth switched on, service unreachable", () => {
       role: "reviewer",
       datasetId: "claim-eval-demo",
       assignmentId: null,
-      reason: "Approved synthetic dataset reviewer",
+      reasonCode: "project_assignment",
     };
 
     const invalidOrigin = await request.post("/api/benchmark/roles", {
