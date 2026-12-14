@@ -55,9 +55,13 @@ skip the Supabase call.
 
 ## 4. Social sign-in (Google, GitHub, Apple)
 
-The code is finished for all three. A button only appears once the provider
-is configured **and** you add its name to `NEXT_PUBLIC_AUTH_PROVIDERS`. Do one
-provider at a time and test it before adding the next.
+The application code supports all three providers and has automated PKCE-flow
+coverage for Google, GitHub and Apple. That verifies our redirect and callback
+logic against a fake provider endpoint; it does **not** prove a live provider
+account is configured or that a real sign-in succeeds. A button only appears
+once the provider is configured **and** you add its name to
+`NEXT_PUBLIC_AUTH_PROVIDERS`. Do one provider at a time and test it before
+adding the next.
 
 For every provider you need your **Supabase callback URL**:
 `https://<your-project-ref>.supabase.co/auth/v1/callback`. Copy the exact value
@@ -83,8 +87,7 @@ sends people to the Site URL instead, and sign-in looks broken.
   Publishing it later may need Google's review. Remove `localhost` origins before launch.
 
 ### GitHub
-1. github.com → profile picture → **Settings → Developer settings → OAuth Apps →
-   New OAuth App**.
+1. github.com → profile picture → **Settings → Developer settings → OAuth Apps → New OAuth App**.
 2. Application name: VeloLearn. **Homepage URL**: your live site.
    **Authorization callback URL**: the Supabase callback URL above.
    Leave "Enable Device Flow" unchecked. **Register application**.
@@ -129,12 +132,21 @@ Add `SUPABASE_SERVICE_ROLE_KEY` **only** as a Vercel / Codespaces **secret**.
 It bypasses all database security. Never prefix it with `NEXT_PUBLIC_`. Without
 it, "Delete my account" tells the user it isn't enabled.
 
+The current endpoint first attempts a global sign-out to revoke refresh
+sessions, then deletes the Supabase Auth user. Already-issued access JWTs can
+remain valid until they expire, so this is not a substitute for short token
+lifetimes and session checks on sensitive future APIs. Also, the current VeloLearn
+staging project has no application tables: before launch, any future user-owned
+rows and stored files need an explicit deletion/retention policy and verified
+cleanup workflow. Do not advertise complete data erasure until that exists.
+
 ## 6. Check it works
 
 With the variables set, run the app and test by hand: sign up, click the email
 link, sign in, sign out, "Forgot password", change password, change email,
-visit `/dashboard` while signed out (should go to login). Then tell Claude, who
-can add automated tests that use a throwaway test project.
+visit `/dashboard` while signed out (should go to login). Then run the
+automated browser tests. Real email and provider sign-in still require
+configured external services and a test account.
 
 ## Notes
 
