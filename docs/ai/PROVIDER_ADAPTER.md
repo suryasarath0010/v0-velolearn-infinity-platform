@@ -151,3 +151,25 @@ span, the UI says the page is unavailable rather than guessing.
 This is still exact-quotation provenance, not semantic fact checking. PDF text
 extraction can omit scanned/image-only content or have reading-order issues;
 the citation only identifies where the extracted quote appeared.
+
+
+## Claim-level evidence traceability
+
+The Study Pack contract supports bounded `claimEvidence` entries for individual
+summary and note claims. Each entry contains:
+
+- the target summary or note index;
+- an exact `claimText` substring that must appear in that generated item;
+- an exact source quotation that the server resolves against extracted PDF text.
+
+The server returns `claimGrounding` with an evidence-link status, the verified
+source quotation and PDF page, and a transparent lexical-overlap review signal.
+Claims absent from their generated item or quotations absent from the source
+are unlinked. Weak lexical overlap is flagged for review.
+
+**This is traceability, not semantic entailment.** Even a high lexical overlap
+does not prove that the cited passage logically supports the claim. The system
+does not label claims as factually true or "supported". Semantic entailment
+evaluation, contradiction detection, calibrated confidence, and expert review
+remain future work and are required before treating claim verification as a
+reliable factuality control.
