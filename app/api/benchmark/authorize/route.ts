@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
-    if (!/^\\d+$/.test(declaredLength)) {
+    if (!/^\d+$/.test(declaredLength)) {
       return response({ error: "Invalid request." }, 400);
     }
     if (Number(declaredLength) > 4096) {
