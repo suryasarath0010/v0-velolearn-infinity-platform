@@ -31,8 +31,9 @@ The shared `generateStudyPackWithProvider` orchestration boundary:
    so raw schema issues, provider messages, and account details are not returned
    to the UI.
 6. Validates the returned value using the strict Study Pack schema in
-   `lib/ai/contracts.ts`. Individual fields and collections are bounded, and
-   the complete generated payload is capped at 50,000 characters.
+   `lib/ai/contracts.ts`. Individual fields and collections are bounded,
+   the complete payload is capped by the active server-resolved plan, and a
+   platform-wide 100,000-character ceiling remains in force.
 
 Malformed, unexpectedly large, or unexpected provider output is rejected rather
 than passed to the UI. Provider-specific SDK objects must be converted to the
@@ -40,6 +41,25 @@ shared contract by the adapter. The aggregate cap protects payload size; output
 validation does not establish factual correctness,
 source-faithfulness, or safety; those require separate moderation and
 evaluation controls.
+
+## Subscription entitlements
+
+`lib/entitlements/catalog.ts` is the central server-side source for initial
+Study Pack output allowances:
+
+| Plan ID | Maximum output characters per generation |
+| --- | ---: |
+| Free | 8,000 |
+| Plus | 20,000 |
+| Pro | 50,000 |
+| Ultra | 100,000 |
+
+These are provisional engineering defaults, not published prices or a promise
+that paid plans are available. The provider boundary defaults to Free. A future
+server-side subscription lookup may pass a higher allowance only after it
+verifies the learner's active subscription with a trusted billing record.
+Browser-supplied plan IDs must never be trusted. Billing integration, monthly
+usage budgets, daily quotas, and feature entitlements are not implemented.
 
 ## Not implemented yet
 
