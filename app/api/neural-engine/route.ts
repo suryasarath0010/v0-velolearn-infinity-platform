@@ -20,6 +20,7 @@ import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
 import { resolveStudyPackSourceIntelligence } from "@/lib/ai/source-intelligence";
 import { evaluateClaimGrounding } from "@/lib/ai/claim-grounding";
 import { createPageAwarePdfSource, type PdfPageSpan } from "@/lib/neural-engine/pdf-source";
+import { createProcessingAbortController } from "@/lib/neural-engine/request-cancellation";
 import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
 import { calculateAiCharacterUnits } from "@/lib/entitlements/policy";
 import { resolveAiEntitlements } from "@/lib/entitlements/server";
@@ -172,6 +173,7 @@ export async function POST(request: Request) {
   // sent only when that step has truly finished.
   const encoder = new TextEncoder();
   let clientLeft = false;
+  const processing = createProcessingAbortController(request.signal);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -182,9 +184,11 @@ export async function POST(request: Request) {
         );
       };
       const fail = (message: string) => send("error", { message });
-      const stopped = () => clientLeft || request.signal.aborted;
+      const stopped = () => clientLeft || processing.signal.aborted;
 
       try {
+        if (stopped()) return;
+
         // Stage 1: we have received and validated the document.
         send("stage", { stage: 1 });
         send("stage", { stage: 1, status: "complete" });
@@ -300,7 +304,7 @@ export async function POST(request: Request) {
         let usageSettled = false;
         try {
           send("stage", { stage: 3 });
-          const pack = await generateStudyPack(text, request.signal, {
+          const pack = await generateStudyPack(text, processing.signal, {
             maxOutputChars: aiOutputLimit,
           });
           if (stopped()) return;
@@ -367,6 +371,7 @@ export async function POST(request: Request) {
       } catch {
         fail("Something went wrong while processing your document.");
       } finally {
+        processing.dispose();
         if (!clientLeft) {
           try {
             controller.close();
@@ -378,6 +383,9 @@ export async function POST(request: Request) {
     },
     cancel() {
       clientLeft = true;
+      // A stream consumer can disconnect without Request.signal firing.
+      // Abort the provider request immediately so adapters can stop network work.
+      processing.abort();
     },
   });
 
