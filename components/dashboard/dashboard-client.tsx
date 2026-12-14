@@ -7,6 +7,7 @@ import { Header } from "@/components/dashboard/header";
 import { AIChatWorkspace } from "@/components/dashboard/ai-chat-workspace";
 import { SourcesPanel } from "@/components/dashboard/sources-panel";
 import { LibraryPanel } from "@/components/dashboard/library-panel";
+import { UsageCard } from "@/components/dashboard/usage-card";
 import {
   learningLibraryKey,
   readLearningLibrary,
@@ -202,6 +203,8 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
                 </div>
               </div>
             </section>
+
+            {user && <UsageCard />}
 
             <section aria-labelledby="start-heading">
               <div className="mb-4">

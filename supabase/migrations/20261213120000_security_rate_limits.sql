@@ -26,7 +26,7 @@ declare
 begin
   if p_bucket_key is null or length(p_bucket_key) = 0
     or length(p_bucket_key) > 256
-    or p_bucket_key !~ '^(neural-engine|account-delete):[A-Za-z0-9_-]{1,128}$'
+    or p_bucket_key !~ '^(neural-engine|account-delete|benchmark-role):[A-Za-z0-9_-]{1,128}$'
     or p_limit is null or p_limit < 1 or p_limit > 1000
     or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 86400
   then

@@ -1,17 +1,20 @@
 // The single place where VeloLearn talks to an AI service.
 //
-// No AI service is connected yet, so this deliberately fails with a clear,
-// honest error instead of producing pretend notes. When we choose and connect
-// a provider (with a parent or guardian's approval, since it needs an account
-// and an API key kept in a private environment variable), only this file
-// changes. The rest of the Neural Engine already expects this function.
+// No AI service is connected in the default application configuration. This
+// module composes the provider registry and validated orchestration boundary,
+// while keeping the default engine safely unconfigured.
 
-export interface StudyPack {
-  title?: string;
-  summary: string;
-  notes: string[];
-  questions: string[];
-}
+import {
+  generateStudyPackWithProvider,
+} from "@/lib/ai/provider";
+import type { StudyPackContract } from "@/lib/ai/contracts";
+import type { AiExecutionOptions } from "@/lib/ai/provider";
+import {
+  createAiProviderRegistry,
+  type AiProviderRegistry,
+} from "@/lib/ai/registry";
+
+export type StudyPack = StudyPackContract;
 
 export class AiNotConfiguredError extends Error {
   constructor() {
@@ -20,16 +23,52 @@ export class AiNotConfiguredError extends Error {
   }
 }
 
-// True only once a real AI provider is wired into generateStudyPack().
-// While this is false the Neural Engine reports just what it genuinely did:
-// it read the document. It never pretends to have written notes.
+export interface NeuralEngine {
+  isConfigured(): boolean;
+  generateStudyPack(
+    documentText: string,
+    signal: AbortSignal,
+    options?: AiExecutionOptions,
+  ): Promise<StudyPack>;
+}
+
+/**
+ * Compose an explicit provider registry with one explicitly selected provider.
+ * The application default below intentionally selects none.
+ */
+export function createNeuralEngine(
+  registry: AiProviderRegistry,
+  selectedProviderId: string | null = null,
+): NeuralEngine {
+  const isConfigured = () =>
+    selectedProviderId !== null && registry.list().includes(selectedProviderId);
+
+  return {
+    isConfigured,
+
+    async generateStudyPack(documentText, signal, options) {
+      if (!isConfigured() || selectedProviderId === null) {
+        throw new AiNotConfiguredError();
+      }
+
+      const provider = registry.get(selectedProviderId);
+      return generateStudyPackWithProvider(provider, { documentText, signal }, options);
+    },
+  };
+}
+
+// No provider is registered or selected until eligibility, safety, privacy,
+// cost, and adult/guardian review gates have been completed.
+const defaultNeuralEngine = createNeuralEngine(createAiProviderRegistry());
+
 export function isAiConfigured(): boolean {
-  return false;
+  return defaultNeuralEngine.isConfigured();
 }
 
 export async function generateStudyPack(
-  _documentText: string,
-  _signal: AbortSignal,
+  documentText: string,
+  signal: AbortSignal,
+  options?: AiExecutionOptions,
 ): Promise<StudyPack> {
-  throw new AiNotConfiguredError();
+  return defaultNeuralEngine.generateStudyPack(documentText, signal, options);
 }

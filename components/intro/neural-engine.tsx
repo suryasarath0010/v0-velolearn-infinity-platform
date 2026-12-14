@@ -26,8 +26,54 @@ export interface NeuralEngineExtraction {
   truncated: boolean;
 }
 
+export interface NeuralSourceReference {
+  sourceId: string;
+  start: number;
+  end: number;
+  quote: string;
+  pageNumbers: number[];
+}
+
+export interface NeuralSourceLink {
+  targetType: "summary" | "note" | "question";
+  targetIndex: number;
+  status: "linked" | "unlinked";
+  references: NeuralSourceReference[];
+}
+
+export interface NeuralClaimGroundingLink {
+  targetType: "summary" | "note";
+  targetIndex: number;
+  claimText: string;
+  status: "evidence_attached" | "unlinked";
+  claimPresentInOutput: boolean;
+  lexicalOverlap: number;
+  reviewFlags: string[];
+  references: NeuralSourceReference[];
+}
+
+export interface NeuralClaimGrounding {
+  method: "exact_claim_and_quote_link_with_lexical_screen";
+  claimCount: number;
+  linkedClaimCount: number;
+  reviewClaimCount: number;
+  links: NeuralClaimGroundingLink[];
+  limitation: string;
+}
+
+export interface NeuralSourceIntelligence {
+  method: "exact_text_match";
+  sourceLength: number;
+  pageCount: number;
+  links: NeuralSourceLink[];
+  invalidEvidenceCount: number;
+  limitation: string;
+}
+
 export interface NeuralEngineResult {
   extraction?: NeuralEngineExtraction;
+  sourceIntelligence?: NeuralSourceIntelligence;
+  claimGrounding?: NeuralClaimGrounding;
   title?: string;
   summary?: string;
   notes?: string[];
@@ -475,6 +521,12 @@ export function NeuralEngine({
                   </ol>
                 </div>
               )}
+              {result?.sourceIntelligence && (
+                <SourceLinksPanel intelligence={result.sourceIntelligence} />
+              )}
+              {result?.claimGrounding && (
+                <ClaimGroundingPanel grounding={result.claimGrounding} />
+              )}
             </div>
           </motion.div>
         )}
@@ -762,10 +814,246 @@ function parseExtraction(value: unknown): NeuralEngineExtraction | undefined {
   };
 }
 
+function parseClaimGrounding(value: unknown): NeuralClaimGrounding | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const data = value as Record<string, unknown>;
+  if (
+    data.method !== "exact_claim_and_quote_link_with_lexical_screen" ||
+    typeof data.claimCount !== "number" ||
+    typeof data.linkedClaimCount !== "number" ||
+    typeof data.reviewClaimCount !== "number" ||
+    typeof data.limitation !== "string" ||
+    !Array.isArray(data.links)
+  ) return undefined;
+
+  const links: NeuralClaimGroundingLink[] = [];
+  for (const rawLink of data.links) {
+    if (!rawLink || typeof rawLink !== "object") continue;
+    const link = rawLink as Record<string, unknown>;
+    if (
+      (link.targetType !== "summary" && link.targetType !== "note") ||
+      typeof link.targetIndex !== "number" ||
+      typeof link.claimText !== "string" ||
+      (link.status !== "evidence_attached" && link.status !== "unlinked") ||
+      typeof link.claimPresentInOutput !== "boolean" ||
+      typeof link.lexicalOverlap !== "number" ||
+      !Array.isArray(link.reviewFlags) ||
+      !link.reviewFlags.every((flag) => typeof flag === "string") ||
+      !Array.isArray(link.references)
+    ) continue;
+    const references = link.references.flatMap((rawReference) => {
+      if (!rawReference || typeof rawReference !== "object") return [];
+      const reference = rawReference as Record<string, unknown>;
+      if (
+        typeof reference.sourceId !== "string" ||
+        typeof reference.start !== "number" ||
+        typeof reference.end !== "number" ||
+        typeof reference.quote !== "string" ||
+        !Array.isArray(reference.pageNumbers) ||
+        !reference.pageNumbers.every((page) => Number.isInteger(page) && page > 0)
+      ) return [];
+      return [{
+        sourceId: reference.sourceId,
+        start: reference.start,
+        end: reference.end,
+        quote: reference.quote,
+        pageNumbers: reference.pageNumbers,
+      }];
+    });
+    links.push({
+      targetType: link.targetType,
+      targetIndex: link.targetIndex,
+      claimText: link.claimText,
+      status: link.status,
+      claimPresentInOutput: link.claimPresentInOutput,
+      lexicalOverlap: link.lexicalOverlap,
+      reviewFlags: link.reviewFlags,
+      references,
+    });
+  }
+
+  return {
+    method: "exact_claim_and_quote_link_with_lexical_screen",
+    claimCount: data.claimCount,
+    linkedClaimCount: data.linkedClaimCount,
+    reviewClaimCount: data.reviewClaimCount,
+    links,
+    limitation: data.limitation,
+  };
+}
+
+function parseSourceIntelligence(value: unknown): NeuralSourceIntelligence | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const data = value as Record<string, unknown>;
+  if (
+    data.method !== "exact_text_match" ||
+    typeof data.sourceLength !== "number" ||
+    typeof data.pageCount !== "number" ||
+    typeof data.invalidEvidenceCount !== "number" ||
+    typeof data.limitation !== "string" ||
+    !Array.isArray(data.links)
+  ) return undefined;
+
+  const links: NeuralSourceLink[] = [];
+  for (const rawLink of data.links) {
+    if (!rawLink || typeof rawLink !== "object") continue;
+    const link = rawLink as Record<string, unknown>;
+    if (
+      (link.targetType !== "summary" && link.targetType !== "note" && link.targetType !== "question") ||
+      typeof link.targetIndex !== "number" ||
+      (link.status !== "linked" && link.status !== "unlinked") ||
+      !Array.isArray(link.references)
+    ) continue;
+    const references = link.references.flatMap((rawReference) => {
+      if (!rawReference || typeof rawReference !== "object") return [];
+      const reference = rawReference as Record<string, unknown>;
+      if (
+        typeof reference.sourceId !== "string" ||
+        typeof reference.start !== "number" ||
+        typeof reference.end !== "number" ||
+        typeof reference.quote !== "string" ||
+        !Array.isArray(reference.pageNumbers) ||
+        !reference.pageNumbers.every((page) => Number.isInteger(page) && page > 0)
+      ) return [];
+      return [{
+        sourceId: reference.sourceId,
+        start: reference.start,
+        end: reference.end,
+        quote: reference.quote,
+        pageNumbers: reference.pageNumbers,
+      }];
+    });
+    links.push({
+      targetType: link.targetType,
+      targetIndex: link.targetIndex,
+      status: link.status,
+      references,
+    });
+  }
+
+  return {
+    method: "exact_text_match",
+    sourceLength: data.sourceLength,
+    pageCount: data.pageCount,
+    invalidEvidenceCount: data.invalidEvidenceCount,
+    limitation: data.limitation,
+    links,
+  };
+}
+
+function SourceLinksPanel({ intelligence }: { intelligence: NeuralSourceIntelligence }) {
+  const targetLabel = (link: NeuralSourceLink) =>
+    link.targetType === "summary"
+      ? "Summary"
+      : link.targetType === "note"
+        ? `Note ${link.targetIndex + 1}`
+        : `Question ${link.targetIndex + 1}`;
+
+  return (
+    <section className="mt-4 border-t border-white/8 pt-4" aria-label="Source links">
+      <p className="text-xs font-medium text-white/45">Source links</p>
+      <p className="mt-1 text-[11px] leading-5 text-white/40">
+        Exact text matches from your PDF, with original page numbers. A match does not by itself prove a generated statement is fully accurate.
+      </p>
+      <ul className="mt-3 space-y-3">
+        {intelligence.links.map((link) => (
+          <li key={`${link.targetType}-${link.targetIndex}`} className="rounded-xl border border-white/8 bg-black/20 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-medium text-white/75">{targetLabel(link)}</span>
+              <span className={`text-[10px] font-medium ${link.status === "linked" ? "text-cyan-200" : "text-amber-200"}`}>
+                {link.status === "linked" ? "Exact text found" : "No exact quote found"}
+              </span>
+            </div>
+            {link.references.length > 0 && (
+              <ul className="mt-2 space-y-2">
+                {link.references.map((reference) => (
+                  <li key={reference.sourceId} className="border-l-2 border-cyan-300/35 pl-3">
+                    <p className="text-xs leading-5 text-white/70">“{reference.quote}”</p>
+                    <p className="mt-1 text-[10px] text-white/35">
+                      {reference.pageNumbers.length > 0
+                        ? `PDF page${reference.pageNumbers.length > 1 ? "s" : ""} ${reference.pageNumbers.join(", ")}`
+                        : "Page unavailable"}
+                      {" · "}Extracted-text positions {reference.start}–{reference.end}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      {intelligence.invalidEvidenceCount > 0 && (
+        <p className="mt-3 text-[11px] text-amber-200/80">
+          {intelligence.invalidEvidenceCount} quotation(s) could not be verified and were not linked.
+        </p>
+      )}
+      <p className="mt-3 text-[10px] leading-4 text-white/30">
+        {intelligence.pageCount} PDF page(s) indexed. {intelligence.limitation}
+      </p>
+    </section>
+  );
+}
+
+function ClaimGroundingPanel({ grounding }: { grounding: NeuralClaimGrounding }) {
+  const targetLabel = (link: NeuralClaimGroundingLink) =>
+    link.targetType === "summary" ? "Summary" : `Note ${link.targetIndex + 1}`;
+
+  return (
+    <section className="mt-4 border-t border-white/8 pt-4" aria-label="Claim evidence checks">
+      <p className="text-xs font-medium text-white/45">Claim-level evidence checks</p>
+      <p className="mt-1 text-[11px] leading-5 text-white/40">
+        Each listed claim is checked against its generated item and an exact PDF quotation. This is not a factuality verdict.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
+        <span className="rounded-full bg-cyan-300/10 px-2 py-1 text-cyan-200">
+          {grounding.linkedClaimCount} with evidence attached
+        </span>
+        <span className="rounded-full bg-amber-300/10 px-2 py-1 text-amber-200">
+          {grounding.reviewClaimCount} flagged for review
+        </span>
+      </div>
+      <ul className="mt-3 space-y-3">
+        {grounding.links.map((link, index) => (
+          <li key={`${link.targetType}-${link.targetIndex}-${index}`} className="rounded-xl border border-white/8 bg-black/20 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[10px] font-medium text-white/40">{targetLabel(link)}</span>
+              <span className={`text-[10px] font-medium ${link.status === "evidence_attached" ? "text-cyan-200" : "text-amber-200"}`}>
+                {link.status === "evidence_attached" ? "Evidence attached" : "Unlinked"}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-white/80">{link.claimText}</p>
+            <p className="mt-1 text-[10px] text-white/40">
+              Key-term overlap: {Math.round(link.lexicalOverlap * 100)}% · review signal only
+            </p>
+            {link.references.map((reference) => (
+              <div key={reference.sourceId} className="mt-2 border-l-2 border-cyan-300/35 pl-3">
+                <p className="text-xs leading-5 text-white/65">“{reference.quote}”</p>
+                <p className="mt-1 text-[10px] text-white/35">
+                  {reference.pageNumbers.length > 0
+                    ? `PDF page${reference.pageNumbers.length > 1 ? "s" : ""} ${reference.pageNumbers.join(", ")}`
+                    : "Page unavailable"}
+                </p>
+              </div>
+            ))}
+            {link.reviewFlags.length > 0 && (
+              <p className="mt-2 text-[10px] leading-4 text-amber-200/80">
+                Review: {link.reviewFlags.map((flag) => flag.replaceAll("_", " ")).join("; ")}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[10px] leading-4 text-white/30">{grounding.limitation}</p>
+    </section>
+  );
+}
+
 function normalizeResult(data: Record<string, unknown>): NeuralEngineResult {
   return {
     title: typeof data.title === "string" ? data.title : undefined,
     extraction: parseExtraction(data.extraction),
+    sourceIntelligence: parseSourceIntelligence(data.sourceIntelligence),
+    claimGrounding: parseClaimGrounding(data.claimGrounding),
     summary: typeof data.summary === "string" ? data.summary : undefined,
     notes: Array.isArray(data.notes)
       ? data.notes.filter((note): note is string => typeof note === "string")

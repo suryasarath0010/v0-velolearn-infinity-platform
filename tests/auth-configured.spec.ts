@@ -24,6 +24,28 @@ test.describe("auth switched on, service unreachable", () => {
     await expect(page).toHaveURL(/\/login\?next=%2Faccount/);
   });
 
+  test("monthly usage API requires sign-in", async ({ request }) => {
+    const res = await request.get("/api/entitlements/usage");
+    expect(res.status()).toBe(401);
+    expect(res.headers()["cache-control"]).toContain("no-store");
+  });
+
+  test("benchmark role management API requires a verified session", async ({ request, baseURL }) => {
+    const res = await request.post("/api/benchmark/roles", {
+      data: {
+        operation: "grant",
+        targetUserId: "b1000000-0000-4000-8000-000000000002",
+        role: "reviewer",
+        datasetId: "claim-eval-demo",
+        assignmentId: null,
+        reasonCode: "project_assignment",
+      },
+      headers: { Origin: baseURL! },
+    });
+    expect(res.status()).toBe(401);
+    expect(res.headers()["cache-control"]).toContain("no-store");
+  });
+
   test("PDF API requires sign-in", async ({ request }) => {
     const res = await request.post("/api/neural-engine", {
       multipart: {

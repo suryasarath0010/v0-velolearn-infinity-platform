@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { extractText, getDocumentProxy, getMeta } from "unpdf";
 import { createPdfExtractionSummary } from "@/lib/neural-engine/extraction";
 import {
@@ -15,6 +16,19 @@ import { consumeSharedRateLimit } from "@/lib/security/rate-limit";
 import { isAuthConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
+import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
+import { resolveStudyPackSourceIntelligence } from "@/lib/ai/source-intelligence";
+import { evaluateClaimGrounding } from "@/lib/ai/claim-grounding";
+import { createPageAwarePdfSource, type PdfPageSpan } from "@/lib/neural-engine/pdf-source";
+import { createProcessingAbortController } from "@/lib/neural-engine/request-cancellation";
+import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
+import { calculateAiCharacterUnits } from "@/lib/entitlements/policy";
+import { resolveAiEntitlements } from "@/lib/entitlements/server";
+import {
+  releaseAiUsage,
+  reserveAiUsage,
+  settleAiUsage,
+} from "@/lib/entitlements/usage";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -46,6 +60,12 @@ export async function POST(request: Request) {
     );
   }
 
+  let adminClient: ReturnType<typeof createAdminClient> = null;
+  let authenticatedUserId: string | null = null;
+  let aiPlanId: VeloLearnPlanId = "free";
+  let aiOutputLimit = getPlanEntitlements("free").ai.studyPackOutputChars;
+  let aiMonthlyLimitUnits = getPlanEntitlements("free").ai.monthlyCharacterUnits;
+
   if (authConfigured) {
     let data: { user: { id: string } | null };
     let error: unknown;
@@ -61,11 +81,14 @@ export async function POST(request: Request) {
       return jsonError("Please sign in to use this feature.", 401);
     }
 
+    authenticatedUserId = data.user.id;
+    adminClient = createAdminClient();
+
     const limit = await consumeSharedRateLimit(
       `neural-engine:${data.user.id}`,
       10,
       60,
-      createAdminClient(),
+      adminClient,
     );
     if (!limit.allowed) {
       return jsonError(
@@ -74,6 +97,19 @@ export async function POST(request: Request) {
           : "Too many requests. Please wait before trying again.",
         limit.reason === "unavailable" ? 503 : 429,
       );
+    }
+
+    if (aiConfigured) {
+      if (!adminClient) {
+        return jsonError("AI usage controls are temporarily unavailable.", 503);
+      }
+      const resolved = await resolveAiEntitlements(adminClient, data.user.id);
+      if (!resolved.available) {
+        return jsonError("AI subscription controls are temporarily unavailable.", 503);
+      }
+      aiPlanId = resolved.planId;
+      aiOutputLimit = resolved.entitlements.ai.studyPackOutputChars;
+      aiMonthlyLimitUnits = resolved.entitlements.ai.monthlyCharacterUnits;
     }
   }
 
@@ -137,6 +173,7 @@ export async function POST(request: Request) {
   // sent only when that step has truly finished.
   const encoder = new TextEncoder();
   let clientLeft = false;
+  const processing = createProcessingAbortController(request.signal);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -147,9 +184,11 @@ export async function POST(request: Request) {
         );
       };
       const fail = (message: string) => send("error", { message });
-      const stopped = () => clientLeft || request.signal.aborted;
+      const stopped = () => clientLeft || processing.signal.aborted;
 
       try {
+        if (stopped()) return;
+
         // Stage 1: we have received and validated the document.
         send("stage", { stage: 1 });
         send("stage", { stage: 1, status: "complete" });
@@ -158,6 +197,7 @@ export async function POST(request: Request) {
         send("stage", { stage: 2 });
         let text: string;
         let totalPages: number;
+        let pageSpans: PdfPageSpan[] = [];
         let metaTitle: string | undefined;
         try {
           const pdf = await getDocumentProxy(bytes);
@@ -167,13 +207,13 @@ export async function POST(request: Request) {
             );
             return;
           }
-          const extracted = await extractText(pdf, { mergePages: true });
+          const extracted = await extractText(pdf);
           totalPages = extracted.totalPages;
-          text = (
-            Array.isArray(extracted.text)
-              ? extracted.text.join("\n")
-              : extracted.text
-          ).trim();
+          const pageAwareSource = createPageAwarePdfSource(
+            Array.isArray(extracted.text) ? extracted.text : [extracted.text],
+          );
+          text = pageAwareSource.text;
+          pageSpans = pageAwareSource.pageSpans;
 
           const meta = await getMeta(pdf).catch(() => null);
           const infoTitle = (meta?.info as { Title?: unknown } | undefined)
@@ -213,20 +253,105 @@ export async function POST(request: Request) {
           return;
         }
 
-        // Stages 3-5 need an AI service.
-        send("stage", { stage: 3 });
+        // The extraction route accepts larger PDFs than the first AI task
+        // contract. Preserve successful extraction and explain the AI limit
+        // instead of allowing a schema error to become a vague provider failure.
+        if (text.length > MAX_STUDY_PACK_INPUT_CHARS) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning: `We read your PDF, but AI study notes currently support documents up to ${MAX_STUDY_PACK_INPUT_CHARS.toLocaleString()} characters. Try a shorter document.`,
+          });
+          return;
+        }
+
+        // Reserve monthly character allowance atomically before any AI call.
+        // Character units are a temporary provider-neutral proxy until a real
+        // provider exposes token usage and cost metadata.
+        if (!adminClient || !authenticatedUserId) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning: "AI usage controls are temporarily unavailable. Please try again later.",
+          });
+          return;
+        }
+
+        const usageRequestId = randomUUID();
+        const reservation = await reserveAiUsage(adminClient, {
+          requestId: usageRequestId,
+          userId: authenticatedUserId,
+          planId: aiPlanId,
+          inputCharacters: text.length,
+          reservedOutputCharacters: aiOutputLimit,
+          monthlyLimitUnits: aiMonthlyLimitUnits,
+        });
+
+        if (!reservation.allowed) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning:
+              reservation.reason === "monthly_limit"
+                ? "You've reached this plan's monthly AI allowance. Your allowance will renew next month."
+                : "AI usage controls are temporarily unavailable. Please try again later.",
+          });
+          return;
+        }
+
+        // Stages 3-5 need an AI service. A failed or cancelled request releases
+        // its reservation; successful output is charged only after settlement.
+        let usageSettled = false;
         try {
-          const pack = await generateStudyPack(text, request.signal);
+          send("stage", { stage: 3 });
+          const pack = await generateStudyPack(text, processing.signal, {
+            maxOutputChars: aiOutputLimit,
+          });
           if (stopped()) return;
+
+          const outputCharacters =
+            (pack.title?.length ?? 0) +
+            pack.summary.length +
+            pack.notes.reduce((total, note) => total + note.length, 0) +
+            pack.questions.reduce((total, question) => total + question.length, 0) +
+            (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0) +
+            (pack.claimEvidence ?? []).reduce((total, item) => total + item.claimText.length + item.quote.length, 0);
+          const actualUsageUnits = calculateAiCharacterUnits(
+            text.length,
+            outputCharacters,
+          );
+          if (actualUsageUnits > aiMonthlyLimitUnits) {
+            throw new Error("AI monthly allowance exceeded.");
+          }
+          usageSettled = await settleAiUsage(
+            adminClient,
+            usageRequestId,
+            authenticatedUserId,
+            outputCharacters,
+          );
+
+          if (!usageSettled) {
+            send("complete", {
+              title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+              extraction,
+              warning: "We created your study pack but couldn't confirm its usage record. Please try again later.",
+            });
+            return;
+          }
+
           send("stage", { stage: 3, status: "complete" });
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
+          const sourceIntelligence = resolveStudyPackSourceIntelligence(text, pack, pageSpans);
+          const claimGrounding = evaluateClaimGrounding(text, pack, pageSpans);
           send("complete", {
             title: pack.title || metaTitle || file.name.replace(/\.pdf$/i, ""),
             extraction,
             summary: pack.summary,
             notes: pack.notes,
             questions: pack.questions,
+            sourceIntelligence,
+            claimGrounding,
           });
         } catch (error) {
           const warning =
@@ -238,11 +363,15 @@ export async function POST(request: Request) {
             extraction,
             warning,
           });
-          return;
+        } finally {
+          if (!usageSettled) {
+            await releaseAiUsage(adminClient, usageRequestId, authenticatedUserId);
+          }
         }
       } catch {
         fail("Something went wrong while processing your document.");
       } finally {
+        processing.dispose();
         if (!clientLeft) {
           try {
             controller.close();
@@ -254,6 +383,9 @@ export async function POST(request: Request) {
     },
     cancel() {
       clientLeft = true;
+      // A stream consumer can disconnect without Request.signal firing.
+      // Abort the provider request immediately so adapters can stop network work.
+      processing.abort();
     },
   });
 
