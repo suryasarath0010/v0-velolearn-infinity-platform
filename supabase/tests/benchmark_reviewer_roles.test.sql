@@ -69,7 +69,7 @@ begin
     and oidvectortypes(p.proargtypes) = 'uuid, text';
 
   if function_is_definer is distinct from false
-     or not ('search_path=pg_catalog, private' = any(function_config))
+     or not coalesce(function_config @> ARRAY['search_path=pg_catalog, private'], false)
   then
     raise exception 'reviewer lookup RPC must be SECURITY INVOKER with pinned search_path';
   end if;
