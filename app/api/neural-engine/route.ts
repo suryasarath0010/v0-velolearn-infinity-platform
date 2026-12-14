@@ -15,6 +15,7 @@ import { consumeSharedRateLimit } from "@/lib/security/rate-limit";
 import { isAuthConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
+import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -209,6 +210,18 @@ export async function POST(request: Request) {
           send("complete", {
             title: metaTitle || file.name.replace(/\.pdf$/i, ""),
             extraction,
+          });
+          return;
+        }
+
+        // The extraction route accepts larger PDFs than the first AI task
+        // contract. Preserve successful extraction and explain the AI limit
+        // instead of allowing a schema error to become a vague provider failure.
+        if (text.length > MAX_STUDY_PACK_INPUT_CHARS) {
+          send("complete", {
+            title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+            extraction,
+            warning: `We read your PDF, but AI study notes currently support documents up to ${MAX_STUDY_PACK_INPUT_CHARS.toLocaleString()} characters. Try a shorter document.`,
           });
           return;
         }
