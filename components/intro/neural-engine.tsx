@@ -31,6 +31,7 @@ export interface NeuralSourceReference {
   start: number;
   end: number;
   quote: string;
+  pageNumbers: number[];
 }
 
 export interface NeuralSourceLink {
@@ -43,6 +44,7 @@ export interface NeuralSourceLink {
 export interface NeuralSourceIntelligence {
   method: "exact_text_match";
   sourceLength: number;
+  pageCount: number;
   links: NeuralSourceLink[];
   invalidEvidenceCount: number;
   limitation: string;
@@ -794,6 +796,7 @@ function parseSourceIntelligence(value: unknown): NeuralSourceIntelligence | und
   if (
     data.method !== "exact_text_match" ||
     typeof data.sourceLength !== "number" ||
+    typeof data.pageCount !== "number" ||
     typeof data.invalidEvidenceCount !== "number" ||
     typeof data.limitation !== "string" ||
     !Array.isArray(data.links)
@@ -816,13 +819,16 @@ function parseSourceIntelligence(value: unknown): NeuralSourceIntelligence | und
         typeof reference.sourceId !== "string" ||
         typeof reference.start !== "number" ||
         typeof reference.end !== "number" ||
-        typeof reference.quote !== "string"
+        typeof reference.quote !== "string" ||
+        !Array.isArray(reference.pageNumbers) ||
+        !reference.pageNumbers.every((page) => Number.isInteger(page) && page > 0)
       ) return [];
       return [{
         sourceId: reference.sourceId,
         start: reference.start,
         end: reference.end,
         quote: reference.quote,
+        pageNumbers: reference.pageNumbers,
       }];
     });
     links.push({
@@ -836,6 +842,7 @@ function parseSourceIntelligence(value: unknown): NeuralSourceIntelligence | und
   return {
     method: "exact_text_match",
     sourceLength: data.sourceLength,
+    pageCount: data.pageCount,
     invalidEvidenceCount: data.invalidEvidenceCount,
     limitation: data.limitation,
     links,
@@ -854,7 +861,7 @@ function SourceLinksPanel({ intelligence }: { intelligence: NeuralSourceIntellig
     <section className="mt-4 border-t border-white/8 pt-4" aria-label="Source links">
       <p className="text-xs font-medium text-white/45">Source links</p>
       <p className="mt-1 text-[11px] leading-5 text-white/40">
-        Exact text matches from your PDF. A match does not by itself prove a generated statement is fully accurate.
+        Exact text matches from your PDF, with original page numbers. A match does not by itself prove a generated statement is fully accurate.
       </p>
       <ul className="mt-3 space-y-3">
         {intelligence.links.map((link) => (
@@ -871,7 +878,10 @@ function SourceLinksPanel({ intelligence }: { intelligence: NeuralSourceIntellig
                   <li key={reference.sourceId} className="border-l-2 border-cyan-300/35 pl-3">
                     <p className="text-xs leading-5 text-white/70">“{reference.quote}”</p>
                     <p className="mt-1 text-[10px] text-white/35">
-                      Extracted-text positions {reference.start}–{reference.end}
+                      {reference.pageNumbers.length > 0
+                        ? `PDF page${reference.pageNumbers.length > 1 ? "s" : ""} ${reference.pageNumbers.join(", ")}`
+                        : "Page unavailable"}
+                      {" · "}Extracted-text positions {reference.start}–{reference.end}
                     </p>
                   </li>
                 ))}
@@ -885,7 +895,9 @@ function SourceLinksPanel({ intelligence }: { intelligence: NeuralSourceIntellig
           {intelligence.invalidEvidenceCount} quotation(s) could not be verified and were not linked.
         </p>
       )}
-      <p className="mt-3 text-[10px] leading-4 text-white/30">{intelligence.limitation}</p>
+      <p className="mt-3 text-[10px] leading-4 text-white/30">
+        {intelligence.pageCount} PDF page(s) indexed. {intelligence.limitation}
+      </p>
     </section>
   );
 }
