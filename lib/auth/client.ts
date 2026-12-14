@@ -4,6 +4,7 @@ import type { AuthClientAdapter, AuthProvider, AuthResult } from "@/lib/auth/typ
 import { createClient } from "@/lib/supabase/client";
 import { CHAT_STORAGE_BASE_KEY } from "@/lib/chat-storage";
 import { LEARNING_LIBRARY_BASE_KEY } from "@/lib/learning-library";
+import { passwordChangeSuccessMessage } from "@/lib/auth/session-revocation";
 
 const NOT_SET_UP = "Accounts aren't set up on this deployment yet.";
 const NETWORK = "We couldn't reach the sign-in service. Please try again.";
@@ -153,9 +154,18 @@ function createSupabaseAuthClient(): AuthClientAdapter {
           }
           return fail("We couldn't change your password. The link may have expired. Please try again.");
         }
-        // Sign out other devices that were using the old password.
-        await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
-        return ok("Your password was changed.");
+
+        // Password change succeeded. Revoking other sessions is a separate
+        // operation: report its outcome honestly instead of swallowing errors.
+        let otherSessionsRevoked = false;
+        try {
+          const { error: revokeError } = await supabase.auth.signOut({ scope: "others" });
+          otherSessionsRevoked = !revokeError;
+        } catch {
+          otherSessionsRevoked = false;
+        }
+
+        return ok(passwordChangeSuccessMessage(otherSessionsRevoked));
       }),
 
     updateEmail: (email) =>
