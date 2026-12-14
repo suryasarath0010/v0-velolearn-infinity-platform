@@ -29,7 +29,7 @@ OpenAI API inputs and outputs are not used to train models by default, but defau
 
 Anthropic's consumer Claude product is 18+, but its API policy allows organizations to build products serving minors if they implement additional safeguards. Published guidance identifies age verification, content moderation/filtering, monitoring/reporting, educational guidance for minors, legal compliance, and clear disclosure that users are interacting with AI. Anthropic may provide child-safety system guidance; it is not a substitute for the application's own controls.
 
-Anthropic's standard API retention documentation describes a 30-day default deletion period for inputs and outputs, with feature-specific exceptions and different arrangements for eligible zero-data-retention configurations. Retained API data is not used for model training without express permission. Verify the exact endpoint and feature before use.
+Anthropic's current API retention documentation says retention depends on the feature and the organization's data-handling arrangement. Conversation content is generally not retained by default; designated Covered Models require 30-day retention, and other feature-specific data may have its own retention period. Retained data is not used for model training without express permission. Do not assume a blanket retention period: verify the exact model, endpoint, feature, and account arrangement before use.
 
 **Assessment:** potentially viable, but the additional child-safety program must be designed and operational before exposing minors to the model.
 
@@ -174,8 +174,8 @@ Use a repeatable rubric and human review. Keep test prompts and expected outcome
 - OpenAI API Data Controls: https://developers.openai.com/api/docs/guides/your-data
 - OpenAI API Pricing: https://developers.openai.com/api/docs/pricing
 - OpenAI Services Agreement: https://openai.com/policies/services-agreement/
-- Anthropic Guidelines for Organizations Serving Minors: https://support.anthropic.com/en/articles/12004100-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors
-- Anthropic Child Safety Guidance for Developers: https://support.anthropic.com/en/articles/15591275-child-safety-guidance-for-developers
+- Anthropic Guidelines for Organizations Serving Minors: https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors
+- Anthropic Child Safety Guidance for Developers: https://support.claude.com/en/articles/15591275-child-safety-guidance-for-developers
 - Anthropic API Data Retention: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
 - Anthropic API Pricing: https://platform.claude.com/docs/en/about-claude/pricing
 - Gemini API Additional Terms: https://aistudio.google.com/docs/terms
