@@ -29,7 +29,7 @@ export type ManageBenchmarkRoleResult =
 export async function manageCurrentBenchmarkRole(
   input: ManageBenchmarkRoleInput,
 ): Promise<ManageBenchmarkRoleResult> {
-  let supabase;
+  let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
     supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
