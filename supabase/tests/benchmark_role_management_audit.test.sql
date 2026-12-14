@@ -39,6 +39,55 @@ $$;
 
 set local role service_role;
 
+do $
+begin
+  begin
+    perform * from public.manage_benchmark_role_assignment(
+      'grant',
+      'b1000000-0000-4000-8000-000000000002',
+      'b1000000-0000-4000-8000-000000000001',
+      'reviewer',
+      'claim-eval-demo',
+      null,
+      'Unauthorized actor attempt'
+    );
+    raise exception 'non-admin unexpectedly granted a role';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform * from public.manage_benchmark_role_assignment(
+      'grant',
+      'b1000000-0000-4000-8000-000000000001',
+      'b1000000-0000-4000-8000-000000000001',
+      'reviewer',
+      'claim-eval-demo',
+      null,
+      'Self grant should be rejected'
+    );
+    raise exception 'self-grant unexpectedly succeeded';
+  exception when sqlstate '22023' then
+    null;
+  end;
+
+  begin
+    perform * from public.manage_benchmark_role_assignment(
+      'grant',
+      'b1000000-0000-4000-8000-000000000001',
+      'b1000000-0000-4000-8000-000000000002',
+      'dataset_admin',
+      'claim-eval-demo',
+      null,
+      'Admin promotion should be rejected'
+    );
+    raise exception 'dataset_admin promotion unexpectedly succeeded';
+  exception when sqlstate '22023' then
+    null;
+  end;
+end;
+$;
+
 create temporary table granted_assignment as
 select assignment_id
 from public.manage_benchmark_role_assignment(
