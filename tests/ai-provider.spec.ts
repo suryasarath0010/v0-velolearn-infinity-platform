@@ -51,6 +51,31 @@ test.describe("provider-neutral AI orchestration boundary", () => {
     expect(error).not.toHaveProperty("issues");
   });
 
+  test("enforces a server-selected plan output cap", async () => {
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async () => ({
+        ...validOutput,
+        summary: "s".repeat(100),
+      }),
+    };
+
+    await expect(
+      generateStudyPackWithProvider(provider, request(), { maxOutputChars: 50 }),
+    ).rejects.toThrow();
+  });
+
+  test("defaults to the Free output entitlement when no plan is supplied", async () => {
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async () => validOutput,
+    };
+
+    await expect(
+      generateStudyPackWithProvider(provider, request()),
+    ).resolves.toEqual(validOutput);
+  });
+
   test("rejects malformed provider output", async () => {
     const provider: AiProvider = {
       id: "test-provider",
