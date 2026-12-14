@@ -1,4 +1,4 @@
-import type { StudyPackContract } from "@/lib/ai/contracts";
+import { parseStudyPackOutput, type StudyPackContract } from "@/lib/ai/contracts";
 
 /**
  * The minimal capability VeloLearn requires from an AI adapter.
@@ -44,4 +44,3 @@ export async function generateStudyPackWithProvider(
   return parseStudyPackOutput(untrustedOutput);
 }
 
-import { parseStudyPackOutput } from "@/lib/ai/contracts";
