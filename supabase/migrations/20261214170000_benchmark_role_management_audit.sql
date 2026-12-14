@@ -53,7 +53,7 @@ begin
 
   raise exception using errcode = '55000', message = 'benchmark audit records are append-only';
 end;
-$;
+$$;
 
 revoke all on function private.reject_benchmark_audit_mutation() from public, anon, authenticated, service_role;
 
