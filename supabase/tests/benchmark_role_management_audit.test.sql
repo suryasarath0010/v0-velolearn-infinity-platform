@@ -25,26 +25,26 @@ begin
   then
     raise exception 'service_role must not directly mutate audit records';
   end if;
-  if has_function_privilege('anon', 'public.manage_benchmark_role_assignment(text,uuid,uuid,text,text,uuid,text)', 'EXECUTE')
-    or has_function_privilege('authenticated', 'public.manage_benchmark_role_assignment(text,uuid,uuid,text,text,uuid,text)', 'EXECUTE')
+  if has_function_privilege('anon', 'public.manage_benchmark_role_assignment(text,uuid,text,text,uuid,text)', 'EXECUTE')
+    or has_function_privilege('service_role', 'public.manage_benchmark_role_assignment(text,uuid,text,text,uuid,text)', 'EXECUTE')
   then
-    raise exception 'browser roles must not execute assignment management RPC';
+    raise exception 'anon and service_role must not execute assignment management RPC';
   end if;
-  if not has_function_privilege('service_role', 'public.manage_benchmark_role_assignment(text,uuid,uuid,text,text,uuid,text)', 'EXECUTE')
+  if not has_function_privilege('authenticated', 'public.manage_benchmark_role_assignment(text,uuid,text,text,uuid,text)', 'EXECUTE')
   then
-    raise exception 'service_role must execute assignment management RPC';
+    raise exception 'authenticated role must execute assignment management RPC';
   end if;
 end;
 $$;
 
-set local role service_role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000002', true);
 
-do $
+do $$
 begin
   begin
     perform * from public.manage_benchmark_role_assignment(
       'grant',
-      'b1000000-0000-4000-8000-000000000002',
       'b1000000-0000-4000-8000-000000000001',
       'reviewer',
       'claim-eval-demo',
@@ -55,11 +55,16 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+end;
+$$;
 
+select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000001', true);
+
+do $$
+begin
   begin
     perform * from public.manage_benchmark_role_assignment(
       'grant',
-      'b1000000-0000-4000-8000-000000000001',
       'b1000000-0000-4000-8000-000000000001',
       'reviewer',
       'claim-eval-demo',
@@ -74,7 +79,6 @@ begin
   begin
     perform * from public.manage_benchmark_role_assignment(
       'grant',
-      'b1000000-0000-4000-8000-000000000001',
       'b1000000-0000-4000-8000-000000000002',
       'dataset_admin',
       'claim-eval-demo',
@@ -86,13 +90,12 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 create temporary table granted_assignment as
 select assignment_id
 from public.manage_benchmark_role_assignment(
   'grant',
-  'b1000000-0000-4000-8000-000000000001',
   'b1000000-0000-4000-8000-000000000002',
   'reviewer',
   'claim-eval-demo',
@@ -116,7 +119,6 @@ $$;
 
 select * from public.manage_benchmark_role_assignment(
   'revoke',
-  'b1000000-0000-4000-8000-000000000001',
   'b1000000-0000-4000-8000-000000000002',
   'reviewer',
   'claim-eval-demo',
