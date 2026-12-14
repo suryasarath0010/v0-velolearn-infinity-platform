@@ -32,6 +32,14 @@ need a separate evaluator role with controlled access.
 - The RPC and private role store do not exist yet. Until they are deliberately
   added and reviewed, the RPC call fails and the service returns
   `unavailable`. It never grants access as a fallback.
+
+The future RPC contract is deliberately narrow: accept only
+`p_user_id uuid` and `p_dataset_id text`, and return at most 100 rows with
+exactly `user_id`, `role`, `dataset_id`, `granted_by`, `granted_at`,
+and `revoked_at`. The server derives `p_user_id` from `auth.getUser()`;
+the route accepts only the dataset and action. The RPC must be callable only
+by the server's service role, must read from the private assignment store,
+and must not return rationale, email, profile, or unrelated account data.
 - `POST /api/benchmark/authorize` accepts only a bounded JSON object with
   `datasetId` and `action`; unknown fields are rejected. It returns 401 for
   missing authentication, 403 for a valid but unauthorized assignment, and
