@@ -154,7 +154,7 @@ begin
     raise exception 'audit event operation mismatch';
   end if;
   begin
-    update private.benchmark_role_audit set reason = 'tampered audit event';
+    update private.benchmark_role_audit set reason_code = 'correction';
     raise exception 'audit update unexpectedly succeeded';
   exception when sqlstate '55000' then
     null;
