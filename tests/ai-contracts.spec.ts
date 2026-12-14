@@ -69,8 +69,8 @@ test.describe("provider-neutral Study Pack contracts", () => {
 
   test("enforces the selected plan's output cap", () => {
     const output = {
-      summary: "s".repeat(6_001),
-      notes: ["n"],
+      summary: "s".repeat(8_000),
+      notes: ["n".repeat(1_000)],
       questions: [],
     };
     expect(() => parseStudyPackOutput(
@@ -80,7 +80,7 @@ test.describe("provider-neutral Study Pack contracts", () => {
     expect(parseStudyPackOutput(
       output,
       getPlanEntitlements("plus").ai.studyPackOutputChars,
-    ).summary.length).toBe(6_001);
+    ).summary.length).toBe(8_000);
   });
 
   test("unknown or absent plans safely receive Free entitlements", () => {
