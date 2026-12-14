@@ -13,6 +13,12 @@ An adapter implements `AiProvider`:
 - A requirement to respect cancellation and return untrusted structured data.
 - No credentials or provider-specific objects exposed to browser code.
 
+`createNeuralEngine(registry, selectedProviderId)` composes the explicit registry
+with the shared orchestration boundary. A provider must be both registered and
+explicitly selected. The application's default engine uses an empty registry
+and selects no provider, so `isAiConfigured()` remains false and
+`generateStudyPack()` continues to return an honest unconfigured error.
+
 The shared `generateStudyPackWithProvider` orchestration boundary:
 
 1. Rejects requests that were already cancelled.
@@ -50,4 +56,5 @@ controls. Provider terms must not be bypassed through an intermediary.
 
 Synthetic tests cover bounded input validation, strict output validation,
 cancellation before and during adapter execution, enforced timeout behavior,
-sanitized provider failures, and invalid timeout settings.
+sanitized provider failures, invalid timeout settings, explicit registry
+selection, and the application's unconfigured default.
