@@ -1,6 +1,6 @@
 # VeloLearn Project Status
 
-Last verified: 2026-12-13 (PR #3 Actions run 49145774266 and PR #5 Actions run 49146320510 passed; their matching Vercel Previews reached READY; Supabase and Vercel inventories were checked read-only).
+Last verified: 2026-12-14 (PR #6 CI run 49147266923 passed; PR #6 merged into the security branch as a40f11ee; Vercel Preview deployment succeeded; main remains unchanged).
 Status source: GitHub branches/PR/Actions, repository docs and source review, plus read-only Supabase and Vercel inventory.
 
 ## Product
@@ -30,14 +30,14 @@ VeloLearn is a global AI-powered learning platform for students, teachers, profe
 | Production readiness | Not ready | Preview success is not production readiness. |
 
 ## Current GitHub state
-- `security/velolearn-remediation`: includes the Project Control Centre and Learning Library; latest feature merge commit `034c15be622d0948adab7aeb6d8cbb798d2d7588`.
-- PR #2 (learner dashboard), PR #3 (Project Control Centre) and PR #5 (Learning Library) are merged into the security branch; `main` remains unchanged.
+- `security/velolearn-remediation`: includes the Project Control Centre, browser-local Learning Library and PDF extraction reliability fix; latest merge commit `a40f11ee8bf42ab57b39b5bb87f5ec437e8ce525`.
+- PR #2 (learner dashboard), PR #3 (Project Control Centre), PR #5 (Learning Library) and PR #6 (PDF extraction reliability) are merged into the security branch; `main` remains unchanged.
 - PR #3 (Project Control Centre) was squash-merged as `fd74a97`; it is closed and merged.
 - PR #3 final head `3c36c0b52df259b56a810078502db1f9816777ec` passed GitHub Actions run `49145774266`, including type-check, production build and end-to-end tests.
 - The matching PR #3 Vercel Preview reached `READY` before merge; Preview is not a production release.
 - PR #5 final head `b50aa2ccaa826a31d97174141ae1498dd37a82dc` passed Actions run `49146320510`; the matching Vercel Preview reached `READY`.
 - PR #3 added six documentation files; PR #5 added the nine-file browser-local Learning Library implementation.
-- No pending merge action remains for PRs #2, #3 or #5.
+- PR #6 (PDF extraction reliability) was squash-merged as `a40f11ee`; CI run `49147266923` passed TypeScript and Playwright end-to-end tests, and its Vercel Preview deployment succeeded.\n- No pending merge action remains for PRs #2, #3, #5 or #6.
 - Keep integration, main and recovery branches unchanged.
 
 ## Supabase read-only audit
@@ -70,7 +70,7 @@ Legacy-project risks before any reuse:
 2. Prepare a staging setup plan for the newer Supabase project; no project changes until explicitly approved.
 3. Reconcile/secure the older legacy schema before any possible reuse.
 4. Configure and verify auth/email only after staging isolation and credentials are available.
-5. Build a provider-neutral AI learning MVP without exposing provider keys.
+5. Assess providers and design a provider-neutral AI learning foundation without selecting a vendor or exposing provider keys.
 6. Add user-owned learning data only with migrations, RLS and cross-account tests.
 
 ## Working rules
