@@ -82,6 +82,7 @@ declare
   v_actor_id uuid;
   v_assignment_id uuid;
   v_occurred_at timestamptz;
+  v_rate_limit_result jsonb;
 begin
   v_actor_id := auth.uid();
 
@@ -114,6 +115,27 @@ begin
 
   if not found then
     raise exception using errcode = '42501', message = 'dataset administrator access required';
+  end if;
+
+  -- Enforce a shared per-actor budget at the database boundary. This protects
+  -- direct PostgREST RPC calls as well as requests routed through the app.
+  -- The limiter uses an atomic upsert, so concurrent calls cannot overspend.
+  v_rate_limit_result := public.consume_security_rate_limit(
+    'benchmark-role:' || v_actor_id::text,
+    10,
+    3600
+  );
+
+  if coalesce((v_rate_limit_result ->> 'allowed')::boolean, false) is not true then
+    raise sqlstate 'PGRST'
+      using
+        message = json_build_object('message', 'Reviewer role mutation rate limit exceeded')::text,
+        detail = json_build_object(
+          'status', 429,
+          'headers', json_build_object(
+            'Retry-After', coalesce(v_rate_limit_result ->> 'retry_after_seconds', '3600')
+          )
+        )::text;
   end if;
 
   if p_operation = 'grant' then
