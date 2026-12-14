@@ -27,6 +27,38 @@ export const benchmarkRoleAssignmentSchema = z.object({
   revokedAt: z.string().datetime({ offset: true }).nullable(),
 }).strict();
 
+const benchmarkRoleStoreRowSchema = z.object({
+  user_id: z.string().uuid(),
+  role: z.enum(BENCHMARK_REVIEWER_ROLES),
+  dataset_id: z.string().regex(/^[a-z][a-z0-9-]{2,79}$/).nullable(),
+  granted_by: z.string().uuid(),
+  granted_at: z.string().datetime({ offset: true }),
+  revoked_at: z.string().datetime({ offset: true }).nullable(),
+}).strict();
+
+/** Parse only the exact, narrow row shape returned by the trusted role-store RPC. */
+export function parseBenchmarkRoleStoreRows(input: unknown):
+  | { ok: true; assignments: BenchmarkRoleAssignment[] }
+  | { ok: false } {
+  if (!Array.isArray(input) || input.length > 100) return { ok: false };
+  const parsed = input.map((row) => benchmarkRoleStoreRowSchema.safeParse(row));
+  if (parsed.some((row) => !row.success)) return { ok: false };
+  return {
+    ok: true,
+    assignments: parsed.map((row) => {
+      if (!row.success) throw new Error("Unreachable invalid benchmark role row.");
+      return {
+        userId: row.data.user_id,
+        role: row.data.role,
+        datasetId: row.data.dataset_id,
+        grantedBy: row.data.granted_by,
+        grantedAt: row.data.granted_at,
+        revokedAt: row.data.revoked_at,
+      };
+    }),
+  };
+}
+
 export type BenchmarkReviewerRole = z.infer<typeof benchmarkRoleAssignmentSchema>["role"];
 export type BenchmarkAction = (typeof BENCHMARK_ACTIONS)[number];
 export type BenchmarkRoleAssignment = z.infer<typeof benchmarkRoleAssignmentSchema>;
