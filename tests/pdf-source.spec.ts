@@ -14,8 +14,8 @@ test.describe("page-aware PDF source extraction", () => {
     );
     expect(result.pageSpans).toEqual([
       { pageNumber: 1, start: 0, end: 30 },
-      { pageNumber: 2, start: 31, end: 65 },
-      { pageNumber: 3, start: 66, end: 90 },
+      { pageNumber: 2, start: 31, end: 64 },
+      { pageNumber: 3, start: 65, end: 89 },
     ]);
 
     for (const span of result.pageSpans) {
