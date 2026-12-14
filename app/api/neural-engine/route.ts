@@ -17,6 +17,7 @@ import { isAuthConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
+import { resolveStudyPackSourceIntelligence } from "@/lib/ai/source-intelligence";
 import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
 import { calculateAiCharacterUnits } from "@/lib/entitlements/policy";
 import { resolveAiEntitlements } from "@/lib/entitlements/server";
@@ -332,12 +333,14 @@ export async function POST(request: Request) {
           send("stage", { stage: 3, status: "complete" });
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
+          const sourceIntelligence = resolveStudyPackSourceIntelligence(text, pack);
           send("complete", {
             title: pack.title || metaTitle || file.name.replace(/\.pdf$/i, ""),
             extraction,
             summary: pack.summary,
             notes: pack.notes,
             questions: pack.questions,
+            sourceIntelligence,
           });
         } catch (error) {
           const warning =
