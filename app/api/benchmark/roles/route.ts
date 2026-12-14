@@ -1,24 +1,8 @@
-import { z } from "zod";
 import { manageCurrentBenchmarkRole } from "@/lib/ai/benchmark-role-management-service";
+import { benchmarkRoleManagementRequestSchema, hasSameOrigin } from "@/lib/ai/benchmark-role-request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const requestSchema = z.object({
-  operation: z.enum(["grant", "revoke"]),
-  targetUserId: z.string().uuid(),
-  role: z.enum(["reviewer", "adjudicator", "privacy_reviewer"]),
-  datasetId: z.string().regex(/^[a-z][a-z0-9-]{2,79}$/),
-  assignmentId: z.string().uuid().nullable(),
-  reasonCode: z.enum(["project_assignment", "review_complete", "access_expired", "policy_violation", "correction"]),
-}).strict().superRefine((value, context) => {
-  if (value.operation === "grant" && value.assignmentId !== null) {
-    context.addIssue({ code: "custom", path: ["assignmentId"], message: "Grant must not include an assignment ID." });
-  }
-  if (value.operation === "revoke" && value.assignmentId === null) {
-    context.addIssue({ code: "custom", path: ["assignmentId"], message: "Revocation requires an assignment ID." });
-  }
-});
 
 function response(body: Record<string, unknown>, status: number) {
   return Response.json(body, {
@@ -32,15 +16,7 @@ function response(body: Record<string, unknown>, status: number) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return response({ error: "Forbidden." }, 403);
-  try {
-    if (new URL(origin).origin !== new URL(request.url).origin) {
-      return response({ error: "Forbidden." }, 403);
-    }
-  } catch {
-    return response({ error: "Forbidden." }, 403);
-  }
+  if (!hasSameOrigin(request)) return response({ error: "Forbidden." }, 403);
 
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
@@ -80,7 +56,7 @@ export async function POST(request: Request) {
   } catch {
     return response({ error: "Invalid request." }, 400);
   }
-  const parsed = requestSchema.safeParse(json);
+  const parsed = benchmarkRoleManagementRequestSchema.safeParse(json);
   if (!parsed.success) return response({ error: "Invalid request." }, 400);
 
   try {
