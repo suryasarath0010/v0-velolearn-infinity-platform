@@ -31,11 +31,13 @@ The shared `generateStudyPackWithProvider` orchestration boundary:
    so raw schema issues, provider messages, and account details are not returned
    to the UI.
 6. Validates the returned value using the strict Study Pack schema in
-   `lib/ai/contracts.ts`.
+   `lib/ai/contracts.ts`. Individual fields and collections are bounded, and
+   the complete generated payload is capped at 50,000 characters.
 
-Malformed or unexpected provider output is rejected rather than passed to the
-UI. Provider-specific SDK objects must be converted to the shared contract by
-the adapter. Output validation does not establish factual correctness,
+Malformed, unexpectedly large, or unexpected provider output is rejected rather
+than passed to the UI. Provider-specific SDK objects must be converted to the
+shared contract by the adapter. The aggregate cap protects payload size; output
+validation does not establish factual correctness,
 source-faithfulness, or safety; those require separate moderation and
 evaluation controls.
 
