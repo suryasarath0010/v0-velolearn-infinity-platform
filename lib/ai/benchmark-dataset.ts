@@ -6,6 +6,7 @@ export const BENCHMARK_VERDICTS = [
   "contradicted",
   "insufficient_evidence",
 ] as const;
+export const MAX_BENCHMARK_DATASET_JSON_CHARS = 10_000_000;
 
 const isoDateTime = z.string().datetime({ offset: true });
 const opaqueReviewerId = z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/);
@@ -58,11 +59,26 @@ export const benchmarkDatasetSchema = z.object({
   cases: z.array(benchmarkCaseSchema).min(1).max(10_000),
 }).strict();
 
+const privacyReviewInputSchema = z.object({
+  status: z.literal("passed"),
+  reviewerId: opaqueReviewerId,
+  reviewedAt: isoDateTime,
+}).strict();
+
 export type BenchmarkDataset = z.infer<typeof benchmarkDatasetSchema>;
 export type BenchmarkCase = z.infer<typeof benchmarkCaseSchema>;
+export type BenchmarkAnnotation = z.infer<typeof benchmarkAnnotationSchema>;
+export type BenchmarkAdjudication = z.infer<typeof benchmarkAdjudicationSchema>;
 
 export interface DatasetValidationResult {
   success: boolean;
+  dataset?: BenchmarkDataset;
+  errors: string[];
+}
+
+export interface DatasetJsonResult {
+  success: boolean;
+  json?: string;
   dataset?: BenchmarkDataset;
   errors: string[];
 }
@@ -156,4 +172,137 @@ export function validateBenchmarkDataset(input: unknown): DatasetValidationResul
   return errors.length > 0
     ? { success: false, errors }
     : { success: true, dataset, errors: [] };
+}
+
+function failed(errors: string[]): DatasetValidationResult {
+  return { success: false, errors };
+}
+
+/** Adds one independent annotation and moves a draft into review. */
+export function addBenchmarkAnnotation(
+  datasetInput: unknown,
+  caseId: string,
+  annotationInput: unknown,
+): DatasetValidationResult {
+  const current = validateBenchmarkDataset(datasetInput);
+  if (!current.success || !current.dataset) return current;
+  if (current.dataset.status === "frozen") return failed(["frozen datasets are immutable"]);
+  const caseIndex = current.dataset.cases.findIndex((item) => item.caseId === caseId);
+  if (caseIndex < 0) return failed(["benchmark case was not found"]);
+
+  const parsedAnnotation = benchmarkAnnotationSchema.safeParse(annotationInput);
+  if (!parsedAnnotation.success) {
+    return failed(parsedAnnotation.error.issues.map((issue) => `annotation: ${issue.message}`));
+  }
+  const target = current.dataset.cases[caseIndex];
+  if (target.adjudication) return failed(["adjudicated cases cannot receive additional annotations"]);
+  if (target.annotations.length >= 10) return failed(["annotation limit reached"]);
+  if (target.annotations.some((item) => item.reviewerId === parsedAnnotation.data.reviewerId)) {
+    return failed(["reviewers may annotate a case only once"]);
+  }
+  if (target.annotations.some((item) => item.annotationId === parsedAnnotation.data.annotationId)) {
+    return failed(["annotation ID already exists on this case"]);
+  }
+
+  const cases = current.dataset.cases.map((item, index) =>
+    index === caseIndex
+      ? { ...item, annotations: [...item.annotations, parsedAnnotation.data] }
+      : item,
+  );
+  return validateBenchmarkDataset({ ...current.dataset, status: "in_review", cases });
+}
+
+/** Records an independent adjudication after at least two reviewers have annotated. */
+export function adjudicateBenchmarkCase(
+  datasetInput: unknown,
+  caseId: string,
+  adjudicationInput: unknown,
+): DatasetValidationResult {
+  const current = validateBenchmarkDataset(datasetInput);
+  if (!current.success || !current.dataset) return current;
+  if (current.dataset.status !== "in_review") {
+    return failed(["only datasets in review can be adjudicated"]);
+  }
+  const caseIndex = current.dataset.cases.findIndex((item) => item.caseId === caseId);
+  if (caseIndex < 0) return failed(["benchmark case was not found"]);
+  const target = current.dataset.cases[caseIndex];
+  if (target.adjudication) return failed(["case has already been adjudicated"]);
+  if (target.annotations.length < 2) {
+    return failed(["at least two independent annotations are required"]);
+  }
+
+  const parsedAdjudication = benchmarkAdjudicationSchema.safeParse(adjudicationInput);
+  if (!parsedAdjudication.success) {
+    return failed(parsedAdjudication.error.issues.map((issue) => `adjudication: ${issue.message}`));
+  }
+  if (target.annotations.some((item) => item.reviewerId === parsedAdjudication.data.adjudicatorId)) {
+    return failed(["adjudicator must be independent from annotators"]);
+  }
+  const annotationIds = new Set(target.annotations.map((item) => item.annotationId));
+  if (parsedAdjudication.data.annotationIds.some((id) => !annotationIds.has(id))) {
+    return failed(["adjudication must reference existing annotations"]);
+  }
+
+  const cases = current.dataset.cases.map((item, index) =>
+    index === caseIndex ? { ...item, adjudication: parsedAdjudication.data } : item,
+  );
+  return validateBenchmarkDataset({ ...current.dataset, cases });
+}
+
+/** Freezes a reviewed dataset after a separate privacy-review record is supplied. */
+export function freezeBenchmarkDataset(
+  datasetInput: unknown,
+  privacyReviewInput: unknown,
+  frozenAt: string,
+): DatasetValidationResult {
+  const current = validateBenchmarkDataset(datasetInput);
+  if (!current.success || !current.dataset) return current;
+  if (current.dataset.status !== "in_review") {
+    return failed(["only datasets in review can be frozen"]);
+  }
+  const privacyReview = privacyReviewInputSchema.safeParse(privacyReviewInput);
+  if (!privacyReview.success) {
+    return failed(privacyReview.error.issues.map((issue) => `privacyReview: ${issue.message}`));
+  }
+  if (!isoDateTime.safeParse(frozenAt).success) return failed(["frozenAt must be an ISO timestamp"]);
+  const unreviewedTestCases = current.dataset.cases
+    .filter((item) => item.split === "test" && !item.adjudication);
+  if (unreviewedTestCases.length > 0) {
+    return failed(["every test case must be adjudicated before freezing"]);
+  }
+
+  return validateBenchmarkDataset({
+    ...current.dataset,
+    status: "frozen",
+    frozenAt,
+    privacyReview: privacyReview.data,
+  });
+}
+
+/** Parses an imported JSON file without accepting unknown schema fields. */
+export function importBenchmarkDatasetJson(input: string): DatasetJsonResult {
+  if (typeof input !== "string" || input.length > MAX_BENCHMARK_DATASET_JSON_CHARS) {
+    return { success: false, errors: ["dataset JSON is missing or exceeds the size limit"] };
+  }
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(input) as unknown;
+  } catch {
+    return { success: false, errors: ["dataset JSON is malformed"] };
+  }
+  const result = validateBenchmarkDataset(decoded);
+  return result.success && result.dataset
+    ? { success: true, dataset: result.dataset, errors: [] }
+    : { success: false, errors: result.errors };
+}
+
+/** Exports only a fully validated dataset; output is deterministic for the same object. */
+export function exportBenchmarkDatasetJson(input: unknown): DatasetJsonResult {
+  const result = validateBenchmarkDataset(input);
+  if (!result.success || !result.dataset) return { success: false, errors: result.errors };
+  const json = JSON.stringify(result.dataset, null, 2);
+  if (json.length > MAX_BENCHMARK_DATASET_JSON_CHARS) {
+    return { success: false, errors: ["validated dataset exceeds the export size limit"] };
+  }
+  return { success: true, json, dataset: result.dataset, errors: [] };
 }
