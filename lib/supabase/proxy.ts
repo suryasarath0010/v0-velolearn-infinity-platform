@@ -27,7 +27,7 @@ export async function updateSession(request: NextRequest): Promise<{
         // Supabase SSR supplies cache-protection headers when session cookies
         // are refreshed. Preserve them on the outgoing response so a shared
         // cache cannot reuse an authenticated response for another visitor.
-        headers.forEach((value, key) => response.headers.set(key, value));
+        Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },
     },
   });
