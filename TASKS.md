@@ -11,7 +11,7 @@ A checked item means verified, not merely attempted.
 - [x] Verify PR #3 GitHub Actions run 49145774266 succeeded for final PR head 3c36c0b, including type-check and end-to-end tests; matching Vercel Preview is READY. Recheck if the PR head changes.
 - [x] Correct stale PR/staging references, rerun checks, review and squash-merge PR #3 into the security branch only (`fd74a97`).
 
-## P1 — Staging and auth
+- [x] Verify PR #6 CI run 49147266923 passed TypeScript and Playwright end-to-end tests; verify matching Vercel Preview succeeded.\n- [x] Final-review and squash-merge PR #6 into `security/velolearn-remediation` as `a40f11ee`; keep `main` unchanged.\n- [x] Update Project Control Centre status, tasks, roadmap, architecture and decision log for PR #6.\n\n## P1 — Staging and auth
 - [x] Record newer `VeloLearn` Supabase project as preferred staging candidate (proposed only).
 - [ ] Obtain approval before configuring the candidate project; keep both projects untouched meanwhile.
 - [ ] Design staging env-var and callback-origin isolation.
@@ -68,7 +68,7 @@ A checked item means verified, not merely attempted.
 - [x] Learner dashboard and CI workflow merged to security branch.
 - [x] Browser-local PDF Learning Library merged to security branch with bounded validation, storage-failure handling and end-to-end tests.
 - [x] Supabase and Vercel read-only audits completed; no settings/schema/data changed.
-- [x] Final PR #3 CI run 49145774266 passed and the matching Preview deployment reached READY before the PR was squash-merged into the security branch.
+- [x] Final PR #3 CI run 49145774266 passed and the matching Preview deployment reached READY before the PR was squash-merged into the security branch.\n- [x] PR #6 preserves PDF extraction metadata and source text when AI generation succeeds, is unavailable or fails; focused extraction tests and CI passed.
 
 ## Blocked / approval required
 - Production deployments/configuration and production database changes.
