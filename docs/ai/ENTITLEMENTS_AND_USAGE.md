@@ -2,25 +2,47 @@
 
 ## Current implementation
 
-- `lib/entitlements/catalog.ts` defines provisional per-generation output caps.
+- `lib/entitlements/catalog.ts` defines provisional per-generation output
+  caps and monthly character-unit allowances.
 - `lib/entitlements/server.ts` resolves a learner's plan from the
   service-role-only `account_subscriptions` table.
 - Missing, unknown, malformed, past-due, expired, or out-of-period records
   resolve to Free. Paid access requires an explicit future period end.
-- The neural-engine route resolves entitlements after authentication and
-  applies the output cap before returning a generated Study Pack.
-- `lib/entitlements/usage.ts` records only the account ID, task type, plan,
-  input/output character counts, and timestamp. It never stores document text,
-  generated content, filenames, prompts, or provider responses.
-- If subscription lookup or usage recording is unavailable, the AI route fails
-  closed rather than bypassing those controls.
+- The neural-engine route resolves entitlements after authentication, reserves
+  monthly allowance before AI work, enforces the per-generation output cap,
+  settles actual usage after success, and releases reservations on failures.
+- `lib/entitlements/usage.ts` calls server-only database RPCs. The usage ledger
+  stores counts and plan only, never document text, generated content,
+  filenames, prompts, or provider responses.
+- Reservations are serialized per account and UTC calendar month. Abandoned
+  reservations expire after ten minutes; the route's execution ceiling is
+  shorter. Database concurrency tests verify that parallel requests cannot
+  overspend the same monthly allowance.
+- If subscription lookup, reservation, or settlement is unavailable, the AI
+  route fails closed rather than bypassing those controls.
+
+## Provisional monthly allowances
+
+| Plan | Output cap per generation | Monthly character units |
+| --- | ---: | ---: |
+| Free | 8,000 | 100,000 |
+| Plus | 20,000 | 500,000 |
+| Pro | 50,000 | 2,000,000 |
+| Ultra | 100,000 | 5,000,000 |
+
+Monthly character units currently count input characters plus generated output
+characters. This is a temporary provider-neutral proxy for usage, not a
+provider token count or a reliable measure of AI cost. Replace it with actual
+provider token/cost metadata and evaluate the quotas before public pricing or
+paid access is announced. These values are engineering defaults only.
 
 ## Database boundary
 
 The migration
 `supabase/migrations/20261214100000_entitlements_and_ai_usage.sql` creates
-service-role-only subscription and usage tables. Browser roles receive no
-table privileges. No subscription write API or browser write path exists.
+service-role-only subscription state and a usage ledger. Browser roles cannot
+read or write the usage ledger directly; only the narrow reservation,
+settlement, and release RPCs are executable by `service_role`.
 
 The migration is committed to the feature branch only. It has not been applied
 to staging or production. Applying it to staging requires separate review and
@@ -31,8 +53,8 @@ authorization by the project/account owner.
 - No payment provider, checkout, webhook, or subscription management UI.
 - No trusted process currently writes paid subscription rows. Therefore all
   accounts remain Free until a separately reviewed billing integration exists.
-- Usage events are recorded, but monthly allowances, reservations, refunds,
-  and dashboard usage summaries are not yet implemented.
+- No dashboard usage display, allowance renewal UI, refunds, or provider token
+  accounting.
 - No production database, billing, or AI provider is connected.
 
 ## Before enabling paid access
