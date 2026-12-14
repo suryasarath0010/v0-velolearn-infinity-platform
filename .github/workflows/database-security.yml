@@ -113,6 +113,94 @@ jobs:
 
           echo "Exactly 3 of 10 concurrent requests were allowed."
 
+      - name: Verify reviewer-role mutation throttling under concurrent RPC calls
+        shell: bash
+        run: |
+          set -euo pipefail
+          actor="b3000000-0000-4000-8000-000000000000"
+          bucket="benchmark-role:$actor"
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<SQL
+          DELETE FROM public.security_rate_limits WHERE bucket_key = '$bucket';
+          INSERT INTO auth.users (id)
+          SELECT ('b3000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid
+          FROM generate_series(0, 20) AS i
+          ON CONFLICT (id) DO NOTHING;
+          INSERT INTO private.benchmark_role_assignments
+            (user_id, role, dataset_id, granted_by, granted_at)
+          VALUES ('$actor', 'dataset_admin', NULL, '$actor', clock_timestamp())
+          ON CONFLICT DO NOTHING;
+          SQL
+
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          pids=()
+
+          for i in $(seq 1 20); do
+            target="$(printf 'b3000000-0000-4000-8000-%012d' "$i")"
+            sql="SET ROLE authenticated;
+              SELECT set_config('request.jwt.claim.sub', '$actor', false);
+              DO \$\$
+              BEGIN
+                PERFORM * FROM public.manage_benchmark_role_assignment(
+                  'grant', '$target'::uuid, 'reviewer', 'rate-limit-demo', NULL,
+                  'project_assignment'
+                );
+                RAISE NOTICE 'ALLOWED';
+              EXCEPTION WHEN SQLSTATE 'PGRST' THEN
+                RAISE NOTICE 'LIMITED';
+              END
+              \$\$;"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qAt -c "$sql" > "$tmpdir/$i" 2>&1 &
+            pids+=("$!")
+          done
+
+          for pid in "${pids[@]}"; do
+            wait "$pid"
+          done
+
+          allowed_count="$(grep -h 'ALLOWED' "$tmpdir"/* | wc -l | tr -d ' ')"
+          limited_count="$(grep -h 'LIMITED' "$tmpdir"/* | wc -l | tr -d ' ')"
+          if [[ "$allowed_count" -ne 10 || "$limited_count" -ne 10 ]]; then
+            echo "Expected 10 allowed and 10 limited concurrent mutations; got allowed=$allowed_count limited=$limited_count."
+            cat "$tmpdir"/*
+            exit 1
+          fi
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qAt <<SQL
+          DO \$\$
+          DECLARE
+            assignment_count integer;
+            audit_count integer;
+            request_count integer;
+          BEGIN
+            SELECT count(*) INTO assignment_count
+            FROM private.benchmark_role_assignments
+            WHERE granted_by = '$actor'
+              AND role = 'reviewer'
+              AND dataset_id = 'rate-limit-demo'
+              AND revoked_at IS NULL;
+
+            SELECT count(*) INTO audit_count
+            FROM private.benchmark_role_audit
+            WHERE actor_id = '$actor'
+              AND operation = 'grant'
+              AND dataset_id = 'rate-limit-demo';
+
+            SELECT request_count INTO request_count
+            FROM public.security_rate_limits
+            WHERE bucket_key = '$bucket';
+
+            IF assignment_count <> 10 OR audit_count <> 10 OR request_count <> 20 THEN
+              RAISE EXCEPTION 'mutation rate-limit invariant failed: assignments %, audit %, attempts %',
+                assignment_count, audit_count, request_count;
+            END IF;
+          END
+          \$\$;
+          SQL
+
+          echo "Exactly 10 of 20 concurrent reviewer-role mutations committed; 10 were rejected with HTTP 429 semantics."
+
       - name: Verify monthly AI allowance reservations under concurrency
         shell: bash
         run: |
