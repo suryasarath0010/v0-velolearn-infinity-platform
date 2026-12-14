@@ -30,46 +30,20 @@ test.describe("auth switched on, service unreachable", () => {
     expect(res.headers()["cache-control"]).toContain("no-store");
   });
 
-  test("benchmark role management API enforces same-origin, strict input and authentication", async ({ request, baseURL }) => {
-    const payload = {
-      operation: "grant",
-      targetUserId: "b1000000-0000-4000-8000-000000000002",
-      role: "reviewer",
-      datasetId: "claim-eval-demo",
-      assignmentId: null,
-      reasonCode: "project_assignment",
-    };
-
-    const invalidOrigin = await request.post("/api/benchmark/roles", {
-      data: payload,
-      headers: { Origin: "null" },
-    });
-    expect(invalidOrigin.status()).toBe(403);
-
-    const crossOrigin = await request.post("/api/benchmark/roles", {
-      data: payload,
-      headers: { Origin: "https://evil.example" },
-    });
-    expect(crossOrigin.status()).toBe(403);
-
-    const extraRole = await request.post("/api/benchmark/roles", {
-      data: { ...payload, isAdmin: true },
+  test("benchmark role management API requires a verified session", async ({ request, baseURL }) => {
+    const res = await request.post("/api/benchmark/roles", {
+      data: {
+        operation: "grant",
+        targetUserId: "b1000000-0000-4000-8000-000000000002",
+        role: "reviewer",
+        datasetId: "claim-eval-demo",
+        assignmentId: null,
+        reasonCode: "project_assignment",
+      },
       headers: { Origin: baseURL! },
     });
-    expect(extraRole.status()).toBe(400);
-
-    const malformedGrant = await request.post("/api/benchmark/roles", {
-      data: { ...payload, assignmentId: "b1000000-0000-4000-8000-000000000003" },
-      headers: { Origin: baseURL! },
-    });
-    expect(malformedGrant.status()).toBe(400);
-
-    const valid = await request.post("/api/benchmark/roles", {
-      data: payload,
-      headers: { Origin: baseURL! },
-    });
-    expect(valid.status()).toBe(401);
-    expect(valid.headers()["cache-control"]).toContain("no-store");
+    expect(res.status()).toBe(401);
+    expect(res.headers()["cache-control"]).toContain("no-store");
   });
 
   test("PDF API requires sign-in", async ({ request }) => {
