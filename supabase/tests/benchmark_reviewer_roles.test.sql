@@ -66,7 +66,7 @@ begin
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
     and p.proname = 'get_benchmark_role_assignments'
-    and pg_get_function_identity_arguments(p.oid) = 'p_user_id uuid, p_dataset_id text';
+    and oidvectortypes(p.proargtypes) = 'uuid, text';
 
   if function_is_definer is distinct from false
      or not ('search_path=pg_catalog, private' = any(function_config))
