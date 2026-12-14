@@ -257,3 +257,70 @@ revoke execute on function public.release_ai_usage(uuid, uuid)
 grant execute on function public.reserve_ai_usage(uuid, uuid, text, integer, integer, integer) to service_role;
 grant execute on function public.settle_ai_usage(uuid, uuid, integer) to service_role;
 grant execute on function public.release_ai_usage(uuid, uuid) to service_role;
+
+
+-- Read-only monthly usage summary for the authenticated dashboard. This RPC
+-- intentionally returns aggregates only, never individual usage events.
+create or replace function public.get_ai_usage_summary(
+  p_user_id uuid,
+  p_monthly_limit_units integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  now_time timestamptz := clock_timestamp();
+  month_start timestamptz;
+  month_end timestamptz;
+  used_units bigint;
+begin
+  if p_user_id is null
+    or p_monthly_limit_units is null
+    or p_monthly_limit_units < 1
+    or p_monthly_limit_units > 100000000
+  then
+    raise exception 'invalid AI usage summary parameters';
+  end if;
+
+  month_start := date_trunc('month', now_time at time zone 'UTC') at time zone 'UTC';
+  month_end := month_start + interval '1 month';
+
+  perform pg_advisory_xact_lock(
+    hashtextextended(p_user_id::text || ':' || month_start::text, 0)
+  );
+
+  update public.ai_usage_events
+  set status = 'released', reserved_units = 0, settled_at = now_time
+  where user_id = p_user_id
+    and status = 'reserved'
+    and created_at >= month_start
+    and created_at < month_end
+    and created_at < now_time - interval '10 minutes';
+
+  select coalesce(sum(
+    case when status = 'settled' then actual_units
+         when status = 'reserved' then reserved_units
+         else 0 end
+  ), 0)
+  into used_units
+  from public.ai_usage_events
+  where user_id = p_user_id
+    and created_at >= month_start
+    and created_at < month_end
+    and status in ('reserved', 'settled');
+
+  return jsonb_build_object(
+    'used_units', used_units,
+    'monthly_limit_units', p_monthly_limit_units,
+    'remaining_units', greatest(p_monthly_limit_units - used_units, 0),
+    'month_start', month_start,
+    'month_end', month_end
+  );
+end;
+$$;
+
+revoke execute on function public.get_ai_usage_summary(uuid, integer)
+  from public, anon, authenticated;
+grant execute on function public.get_ai_usage_summary(uuid, integer) to service_role;
