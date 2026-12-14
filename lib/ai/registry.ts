@@ -1,8 +1,8 @@
 import type { AiProvider } from "@/lib/ai/provider";
 
 export class AiProviderNotFoundError extends Error {
-  constructor(providerId: string) {
-    super(`AI provider "${providerId}" is not registered.`);
+  constructor() {
+    super("The requested AI provider is not registered.");
     this.name = "AiProviderNotFoundError";
   }
 }
@@ -39,7 +39,7 @@ export function createAiProviderRegistry(
 
     if (entries.has(id)) {
       throw new InvalidAiProviderRegistryError(
-        `Duplicate AI provider ID: "${id}".`,
+        "Duplicate AI provider IDs are not allowed.",
       );
     }
 
@@ -50,7 +50,7 @@ export function createAiProviderRegistry(
     get(providerId: string): AiProvider {
       const provider = entries.get(providerId);
       if (!provider) {
-        throw new AiProviderNotFoundError(providerId);
+        throw new AiProviderNotFoundError();
       }
       return provider;
     },
