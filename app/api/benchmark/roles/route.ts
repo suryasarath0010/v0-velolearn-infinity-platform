@@ -4,13 +4,14 @@ import { benchmarkRoleManagementRequestSchema, hasSameOrigin } from "@/lib/ai/be
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function response(body: Record<string, unknown>, status: number) {
+function response(body: Record<string, unknown>, status: number, extraHeaders: Record<string, string> = {}) {
   return Response.json(body, {
     status,
     headers: {
       "Cache-Control": "no-store, no-cache, must-revalidate",
       Pragma: "no-cache",
       Vary: "Cookie",
+      ...extraHeaders,
     },
   });
 }
@@ -63,6 +64,11 @@ export async function POST(request: Request) {
     const result = await manageCurrentBenchmarkRole(parsed.data);
     if (result.status === "unauthenticated") return response({ error: "Authentication required." }, 401);
     if (result.status === "forbidden") return response({ error: "Access denied." }, 403);
+    if (result.status === "rate_limited") {
+      return response({ error: "Too many role changes. Try again later." }, 429, {
+        "Retry-After": result.retryAfterSeconds,
+      });
+    }
     if (result.status === "conflict") return response({ error: "An active assignment already exists." }, 409);
     if (result.status === "not_found") return response({ error: "Active assignment was not found." }, 404);
     if (result.status === "unavailable") return response({ error: "Role management is not configured." }, 503);
