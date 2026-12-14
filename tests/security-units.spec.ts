@@ -175,7 +175,7 @@ test.describe("rate-limit migration", () => {
     expect(migration).toContain("delete from public.security_rate_limits");
     expect(migration).toContain("p_limit > 1000");
     expect(migration).toContain("p_window_seconds > 86400");
-    expect(migration).toContain("^(neural-engine|account-delete)");
+    expect(migration).toContain("^(neural-engine|account-delete|benchmark-role)");
     expect(migration).toContain(
       "create index if not exists security_rate_limits_window_started_at_idx",
     );
