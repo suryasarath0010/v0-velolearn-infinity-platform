@@ -1,7 +1,24 @@
 import { expect, test } from "@playwright/test";
-import { parseStudyPackOutput } from "../lib/ai/contracts";
+import {
+  parseStudyPackInput,
+  parseStudyPackOutput,
+} from "../lib/ai/contracts";
 
-test.describe("provider-neutral Study Pack contract", () => {
+test.describe("provider-neutral Study Pack contracts", () => {
+  test("accepts a bounded input and trims surrounding whitespace", () => {
+    expect(parseStudyPackInput({ documentText: "  Synthetic lesson.  " })).toEqual({
+      documentText: "Synthetic lesson.",
+    });
+  });
+
+  test("rejects empty, oversized, and unexpected input", () => {
+    expect(() => parseStudyPackInput({ documentText: "   " })).toThrow();
+    expect(() => parseStudyPackInput({ documentText: "x".repeat(100_001) })).toThrow();
+    expect(() =>
+      parseStudyPackInput({ documentText: "Lesson", debug: true }),
+    ).toThrow();
+  });
+
   test("accepts a valid study pack and normalizes surrounding whitespace", () => {
     expect(
       parseStudyPackOutput({
