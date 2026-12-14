@@ -16,6 +16,11 @@ export const studyPackInputSchema = z
  */
 export const studyPackSchema = z
   .object({
+    sourceEvidence: z.array(z.object({
+      targetType: z.enum(["summary", "note", "question"]),
+      targetIndex: z.number().int().min(0).max(39),
+      quote: z.string().trim().min(8).max(600),
+    }).strict()).max(100).optional(),
     title: z.string().trim().min(1).max(160).optional(),
     summary: z.string().trim().min(1).max(8_000),
     notes: z.array(z.string().trim().min(1).max(2_000)).min(1).max(40),
@@ -27,7 +32,8 @@ export const studyPackSchema = z
       (pack.title?.length ?? 0) +
       pack.summary.length +
       pack.notes.reduce((total, note) => total + note.length, 0) +
-      pack.questions.reduce((total, question) => total + question.length, 0);
+      pack.questions.reduce((total, question) => total + question.length, 0) +
+      (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0);
 
     if (totalChars > MAX_STUDY_PACK_OUTPUT_CHARS) {
       context.addIssue({
@@ -62,7 +68,8 @@ export function parseStudyPackOutput(
     (pack.title?.length ?? 0) +
     pack.summary.length +
     pack.notes.reduce((total, note) => total + note.length, 0) +
-    pack.questions.reduce((total, question) => total + question.length, 0);
+    pack.questions.reduce((total, question) => total + question.length, 0) +
+    (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0);
 
   if (totalChars > maxOutputChars) {
     throw new Error("Study Pack output exceeds the active plan limit.");
