@@ -22,7 +22,7 @@ export const benchmarkRoleAssignmentSchema = z.object({
   userId: z.string().uuid(),
   role: z.enum(BENCHMARK_REVIEWER_ROLES),
   datasetId: z.string().regex(/^[a-z][a-z0-9-]{2,79}$/).nullable(),
-  grantedBy: z.string().uuid(),
+  grantedBy: z.string().uuid().nullable(),
   grantedAt: z.string().datetime({ offset: true }),
   revokedAt: z.string().datetime({ offset: true }).nullable(),
 }).strict();
@@ -31,7 +31,7 @@ const benchmarkRoleStoreRowSchema = z.object({
   user_id: z.string().uuid(),
   role: z.enum(BENCHMARK_REVIEWER_ROLES),
   dataset_id: z.string().regex(/^[a-z][a-z0-9-]{2,79}$/).nullable(),
-  granted_by: z.string().uuid(),
+  granted_by: z.string().uuid().nullable(),
   granted_at: z.string().datetime({ offset: true }),
   revoked_at: z.string().datetime({ offset: true }).nullable(),
 }).strict();
