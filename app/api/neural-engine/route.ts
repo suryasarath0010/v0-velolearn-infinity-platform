@@ -301,13 +301,18 @@ export async function POST(request: Request) {
           });
           if (stopped()) return;
 
-          const outputCharacters = calculateAiCharacterUnits(
-            0,
+          const outputCharacters =
             (pack.title?.length ?? 0) +
-              pack.summary.length +
-              pack.notes.reduce((total, note) => total + note.length, 0) +
-              pack.questions.reduce((total, question) => total + question.length, 0),
+            pack.summary.length +
+            pack.notes.reduce((total, note) => total + note.length, 0) +
+            pack.questions.reduce((total, question) => total + question.length, 0);
+          const actualUsageUnits = calculateAiCharacterUnits(
+            text.length,
+            outputCharacters,
           );
+          if (actualUsageUnits > aiMonthlyLimitUnits) {
+            throw new Error("AI monthly allowance exceeded.");
+          }
           usageSettled = await settleAiUsage(
             adminClient,
             usageRequestId,
@@ -324,9 +329,6 @@ export async function POST(request: Request) {
             return;
           }
 
-          // Input and output character counts are both charged to the monthly
-          // allowance; the SQL settlement combines them atomically.
-          calculateAiCharacterUnits(text.length, outputCharacters);
           send("stage", { stage: 3, status: "complete" });
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
