@@ -14,13 +14,13 @@ const unconfiguredEnv = {
 
 // Server 2: auth switched on, pointing at an address where nothing is
 // listening. These are obviously fake placeholder values, not credentials.
-// It proves protected pages fail closed and no social button appears for a
-// provider that isn't listed.
+// It proves protected pages fail closed and the configured OAuth buttons
+// generate safe PKCE requests for all three supported providers.
 const configuredEnv = {
   NEXT_DIST_DIR: ".next-auth",
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key-for-tests-only",
-  NEXT_PUBLIC_AUTH_PROVIDERS: "google,github",
+  NEXT_PUBLIC_AUTH_PROVIDERS: "google,github,apple",
   NEXT_PUBLIC_APP_URL: "http://localhost:3101",
   APP_URL: "http://localhost:3101",
   SUPABASE_SERVICE_ROLE_KEY: "",
