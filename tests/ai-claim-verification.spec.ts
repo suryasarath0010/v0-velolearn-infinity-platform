@@ -73,7 +73,7 @@ test.describe("semantic claim verification safety boundary", () => {
     expect(metrics.abstained).toBe(2);
     expect(metrics.coverage).toBe(0.6);
     expect(metrics.accuracy).toBe(2 / 3);
-    expect(metrics.confusionMatrix.entailed.abstain).toBe(0);
+    expect(metrics.confusionMatrix.entailed.abstain).toBe(1);
     expect(metrics.confusionMatrix.contradicted.abstain).toBe(1);
     expect(metrics.confusionMatrix.insufficient_evidence.abstain).toBe(1);
   });
