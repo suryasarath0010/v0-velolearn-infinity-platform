@@ -51,6 +51,9 @@ begin
      or has_function_privilege('anon', 'public.release_ai_usage(uuid,uuid)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.release_ai_usage(uuid,uuid)', 'EXECUTE')
      or not has_function_privilege('service_role', 'public.release_ai_usage(uuid,uuid)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.get_ai_usage_summary(uuid,integer)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.get_ai_usage_summary(uuid,integer)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.get_ai_usage_summary(uuid,integer)', 'EXECUTE')
   then
     raise exception 'AI usage RPC privileges are not restricted to service_role';
   end if;
@@ -103,6 +106,16 @@ begin
   result := public.release_ai_usage(request_three, user_one);
   if (result->>'released')::boolean is distinct from true then
     raise exception 'unused reservation should be released: %', result;
+  end if;
+
+  result := public.get_ai_usage_summary(user_one, 100);
+  if (result->>'used_units')::integer is distinct from 60
+     or (result->>'monthly_limit_units')::integer is distinct from 100
+     or (result->>'remaining_units')::integer is distinct from 40
+     or result->>'month_start' is null
+     or result->>'month_end' is null
+  then
+    raise exception 'monthly usage summary must return aggregate settled usage: %', result;
   end if;
 
   result := public.reserve_ai_usage(request_four, user_two, 'free', 10, 90, 100);
