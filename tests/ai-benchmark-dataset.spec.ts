@@ -75,7 +75,7 @@ test.describe("benchmark dataset governance and workflow", () => {
   });
 
   test("requires adjudication when independent reviewers disagree", () => {
-    const result = validateBenchmarkDataset({ ...baseDataset, cases: [baseCase] });
+    const result = validateBenchmarkDataset({ ...baseDataset, status: "draft", cases: [baseCase] });
     expect(result.success).toBe(false);
     expect(result.errors.join(" ")).toContain("disagreement requires adjudication");
   });
