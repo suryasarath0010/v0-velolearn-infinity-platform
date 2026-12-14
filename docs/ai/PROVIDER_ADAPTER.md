@@ -106,3 +106,29 @@ separate safety-policy handoff, lexical evaluation signals, cancellation before
 and during adapter execution, enforced timeout behavior, sanitized provider
 failures, invalid timeout settings, explicit registry selection, and the
 application's unconfigured default.
+
+
+## Source intelligence and citation foundation
+
+The first source-linking layer is implemented in `lib/ai/source-intelligence.ts`.
+The Study Pack contract can carry bounded evidence quotations, each attached to
+a summary, note, or question. The application resolves each quotation against
+the exact extracted PDF text and computes its character offsets itself; it
+never trusts provider-supplied offsets or page numbers.
+
+The route returns a `sourceIntelligence` object with one link status per
+generated item:
+
+- `linked`: at least one exact quotation was found in the extracted source.
+- `unlinked`: no exact quotation was supplied or the supplied quotation could
+  not be found.
+
+Invalid or fabricated quotations are counted and do not become citations.
+Repeated matches are represented as separate references. Source IDs are stable
+for the same extracted text and offsets.
+
+**Important limitation:** an exact text match proves only that the quoted
+passage exists. It does not prove that the generated claim is fully supported,
+accurate, or complete. These labels are therefore text-link statuses, not
+truth or factuality scores. Offsets refer to merged extracted text, not PDF
+pages; page-level citations require page-preserving extraction first.
