@@ -21,7 +21,10 @@ and selects no provider, so `isAiConfigured()` remains false and
 
 The shared `generateStudyPackWithProvider` orchestration boundary:
 
-1. Rejects requests that were already cancelled.
+1. Supplies a separate system-level safety instruction string to the adapter.
+   Learner document text remains a distinct untrusted input and must never be
+   concatenated into or allowed to override that policy.
+2. Rejects requests that were already cancelled.
 2. Validates and bounds document text before calling an adapter (100,000
    characters maximum). The PDF route preserves extraction results and returns
    a clear length-limit warning when a document exceeds this AI-task limit.
@@ -37,10 +40,30 @@ The shared `generateStudyPackWithProvider` orchestration boundary:
 
 Malformed, unexpectedly large, or unexpected provider output is rejected rather
 than passed to the UI. Provider-specific SDK objects must be converted to the
-shared contract by the adapter. The aggregate cap protects payload size; output
-validation does not establish factual correctness,
-source-faithfulness, or safety; those require separate moderation and
-evaluation controls.
+shared contract by the adapter. The aggregate cap protects payload size.
+
+## Safety and evaluation foundation
+
+- `lib/ai/safety.ts` defines a provider-neutral, age-appropriate Study Pack
+  policy. It explicitly treats document contents as untrusted reference data,
+  rejects embedded attempts to override the assistant's instructions, avoids
+  unsupported claims, and disallows dangerous actionable guidance.
+- The policy is passed as a separate `systemInstruction` field. A future
+  provider adapter must map it to the provider's highest-priority supported
+  instruction channel; merely placing it next to user text is insufficient.
+- `lib/ai/evaluation.ts` provides transparent, deterministic lexical-overlap
+  and content-completeness signals. It flags low overlap, very short source or
+  output, and missing practice questions.
+- These lexical checks are advisory heuristics only. They do not prove
+  factuality, detect every prompt injection, classify unsafe content, or
+  replace provider moderation, red-team testing, expert review, or citations.
+- Synthetic tests exercise the safety-policy handoff and evaluation flags.
+  No real learner documents or external provider calls are used.
+
+Malformed, unexpectedly large, or unexpected provider output is rejected rather
+than passed to the UI. Provider-specific SDK objects must be converted to the
+shared contract by the adapter. Provider moderation and a stronger evaluation
+suite remain mandatory before a real provider or learner pilot is enabled.
 
 ## Subscription entitlements
 
@@ -79,6 +102,7 @@ controls. Provider terms must not be bypassed through an intermediary.
 ## Tests
 
 Synthetic tests cover bounded input validation, strict output validation,
-cancellation before and during adapter execution, enforced timeout behavior,
-sanitized provider failures, invalid timeout settings, explicit registry
-selection, and the application's unconfigured default.
+separate safety-policy handoff, lexical evaluation signals, cancellation before
+and during adapter execution, enforced timeout behavior, sanitized provider
+failures, invalid timeout settings, explicit registry selection, and the
+application's unconfigured default.
