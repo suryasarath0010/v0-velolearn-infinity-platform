@@ -47,18 +47,25 @@ Vercel AI SDK offers a provider-neutral TypeScript interface and can connect to 
 
 Keep all model calls on the server. No provider keys or gateway credentials may be exposed to browser code.
 
-Suggested module boundaries (proposed; not yet implemented):
+### Implemented in open draft PR #8 (not merged)
 
-- `lib/ai/contracts.ts` — task inputs/outputs, provider-neutral request and result types.
-- `lib/ai/provider.ts` — provider interface and server-only provider selection.
+- `lib/ai/contracts.ts` — bounded Study Pack input schema (100,000 characters), strict output schema, and parse helpers.
+- `lib/ai/provider.ts` — provider-neutral adapter interface, cancellation propagation, 30-second default timeout (120-second hard maximum), safe provider-error handling, and output validation.
+- `lib/ai/registry.ts` — explicit provider registry that starts empty and rejects invalid or duplicate provider IDs.
+- `lib/neural-engine/ai.ts` — remains intentionally unconfigured; no adapter is selected or registered by the application.
+
+These are isolated foundations, not a connected AI feature. PR #8 remains a draft and has not been merged.
+
+### Still proposed
+
 - `lib/ai/providers/` — provider adapters; one adapter per approved provider.
 - `lib/ai/tasks/` — tutoring, study-pack generation, quiz generation, explanation, and feedback tasks.
 - `lib/ai/safety/` — input/output policy checks, moderation adapters, age-context policy, and escalation signals.
 - `lib/ai/context/` — minimal context assembly, source references, and prompt-injection isolation.
-- `lib/ai/usage/` — per-user and global budgets, token accounting, timeouts, and rate limits.
+- `lib/ai/usage/` — per-user and global budgets, token accounting, and cost enforcement.
 - `lib/ai/evaluation/` — deterministic fixtures and provider-neutral quality/safety evaluation cases.
 
-The exact module layout can change after implementation planning; the boundaries matter more than the folder names.
+The exact module layout can change as implementation progresses; the boundaries matter more than the folder names.
 
 ### Request lifecycle
 
@@ -76,7 +83,7 @@ The exact module layout can change after implementation planning; the boundaries
 ### Initial task contracts
 
 - **Tutor response:** answer, explanation steps, uncertainty, optional follow-up question, and source references when grounded in supplied material.
-- **Study pack:** title, concise summary, notes, questions, and source spans/references.
+- **Study pack:** title, concise summary, notes, and questions. A first strict schema exists in draft PR #8; source spans/references and factual/source-faithfulness checks remain future work.
 - **Quiz:** validated question types, answer key, explanations, and source references.
 - **Feedback:** rubric-based feedback tied to a user's submitted work, with clear limits and no unsupported claims about mastery.
 
@@ -154,7 +161,9 @@ Use a repeatable rubric and human review. Keep test prompts and expected outcome
 
 - Stack: Next.js 16 App Router, React 19, TypeScript, pnpm.
 - AI SDK is not currently listed in `package.json`.
-- `lib/neural-engine/ai.ts` is the current single AI integration seam and intentionally reports AI as unconfigured.
+- Draft PR #8 adds `lib/ai/contracts.ts`, `lib/ai/provider.ts`, and `lib/ai/registry.ts`; those changes are not merged yet.
+- The Study Pack adapter boundary currently enforces bounded text input, strict output validation, cancellation, and request deadlines, but it does not connect a model.
+- `lib/neural-engine/ai.ts` intentionally reports AI as unconfigured; no provider is registered or selected.
 - `app/api/neural-engine/route.ts` extracts selectable PDF text and independently returns extraction metadata.
 - No AI provider credentials are configured in the Vercel project as of the latest audit.
 - No AI provider has been selected, installed, or connected by this assessment.
