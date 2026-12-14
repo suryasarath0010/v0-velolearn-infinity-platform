@@ -16,6 +16,9 @@ import { isAuthConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
+import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
+import { resolveAiEntitlements } from "@/lib/entitlements/server";
+import { recordAiUsageEvent } from "@/lib/entitlements/usage";
 
 // This route reads files, so it must run on the Node.js runtime and must never
 // be cached (every request is different and may contain someone's study notes).
@@ -47,6 +50,11 @@ export async function POST(request: Request) {
     );
   }
 
+  let adminClient: ReturnType<typeof createAdminClient> = null;
+  let authenticatedUserId: string | null = null;
+  let aiPlanId: VeloLearnPlanId = "free";
+  let aiOutputLimit = getPlanEntitlements("free").ai.studyPackOutputChars;
+
   if (authConfigured) {
     let data: { user: { id: string } | null };
     let error: unknown;
@@ -62,11 +70,14 @@ export async function POST(request: Request) {
       return jsonError("Please sign in to use this feature.", 401);
     }
 
+    authenticatedUserId = data.user.id;
+    adminClient = createAdminClient();
+
     const limit = await consumeSharedRateLimit(
       `neural-engine:${data.user.id}`,
       10,
       60,
-      createAdminClient(),
+      adminClient,
     );
     if (!limit.allowed) {
       return jsonError(
@@ -75,6 +86,18 @@ export async function POST(request: Request) {
           : "Too many requests. Please wait before trying again.",
         limit.reason === "unavailable" ? 503 : 429,
       );
+    }
+
+    if (aiConfigured) {
+      if (!adminClient) {
+        return jsonError("AI usage controls are temporarily unavailable.", 503);
+      }
+      const resolved = await resolveAiEntitlements(adminClient, data.user.id);
+      if (!resolved.available) {
+        return jsonError("AI subscription controls are temporarily unavailable.", 503);
+      }
+      aiPlanId = resolved.planId;
+      aiOutputLimit = resolved.entitlements.ai.studyPackOutputChars;
     }
   }
 
@@ -229,8 +252,32 @@ export async function POST(request: Request) {
         // Stages 3-5 need an AI service.
         send("stage", { stage: 3 });
         try {
-          const pack = await generateStudyPack(text, request.signal);
+          const pack = await generateStudyPack(text, request.signal, {
+            maxOutputChars: aiOutputLimit,
+          });
           if (stopped()) return;
+
+          if (
+            !adminClient ||
+            !authenticatedUserId ||
+            !(await recordAiUsageEvent(adminClient, {
+              userId: authenticatedUserId,
+              planId: aiPlanId,
+              inputCharacters: text.length,
+              outputCharacters:
+                (pack.title?.length ?? 0) +
+                pack.summary.length +
+                pack.notes.reduce((total, note) => total + note.length, 0) +
+                pack.questions.reduce((total, question) => total + question.length, 0),
+            }))
+          ) {
+            send("complete", {
+              title: metaTitle || file.name.replace(/\.pdf$/i, ""),
+              extraction,
+              warning: "We read your PDF, but couldn't securely record AI usage. Please try again later.",
+            });
+            return;
+          }
           send("stage", { stage: 3, status: "complete" });
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
