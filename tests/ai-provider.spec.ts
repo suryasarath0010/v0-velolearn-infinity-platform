@@ -104,9 +104,12 @@ test.describe("provider-neutral AI orchestration boundary", () => {
       },
     };
 
-    await expect(
-      generateStudyPackWithProvider(provider, request()),
-    ).rejects.toMatchObject({
+    const error = await generateStudyPackWithProvider(provider, request()).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(AiProviderRequestError);
+    expect(error).toMatchObject({
       name: "AiProviderRequestError",
       message: "The AI provider could not complete this request.",
     });
