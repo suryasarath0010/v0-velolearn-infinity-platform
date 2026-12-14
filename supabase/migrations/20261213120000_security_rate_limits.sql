@@ -17,7 +17,7 @@ create or replace function public.consume_security_rate_limit(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   now_time timestamptz := clock_timestamp();
