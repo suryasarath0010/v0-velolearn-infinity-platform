@@ -3,9 +3,8 @@
 ## Current implementation
 
 `lib/ai/benchmark-dataset.ts` provides a versioned, provider-neutral data
-contract and validation boundary for future claim-verification evaluation
-datasets. It is intentionally a schema and governance foundation, not a
-dataset hosting service or annotation application.
+contract, reviewer workflow primitives, and bounded JSON import/export. It is
+a library foundation, not a hosted annotation application.
 
 A dataset records:
 - a stable dataset ID and semantic version;
@@ -15,6 +14,20 @@ A dataset records:
 - source-group IDs so related passages cannot leak across splits;
 - independent reviewer annotations with rationales and timestamps;
 - a separate adjudication record for disagreements.
+
+## Workflow operations
+
+- `addBenchmarkAnnotation` appends one annotation per reviewer per case and moves a draft into review.
+- `adjudicateBenchmarkCase` requires at least two annotations and an adjudicator who did not annotate the case.
+- `freezeBenchmarkDataset` requires a separate privacy-review record and adjudication for every test case.
+- Frozen datasets are immutable through these workflow functions.
+- JSON import is size-bounded, schema-strict, and rejects unknown fields.
+- JSON export is allowed only after full schema and governance validation.
+
+These functions validate the supplied reviewer identifiers and records; they do
+not authenticate a person or establish that a reviewer is qualified. A future
+server endpoint must authenticate and authorize reviewers independently and
+must derive reviewer IDs from trusted session state, never from request bodies.
 
 ## Governance rules enforced in code
 
@@ -44,7 +57,7 @@ evidence of model quality.
 - No database tables or storage are created.
 - No annotation or adjudication UI exists.
 - No reviewer accounts or permissions are provisioned.
-- No dataset import/export pipeline or audit log exists.
+- No audit log or durable dataset registry exists.
 - No actual expert-labelled or learner-derived examples are included.
 - No model training, threshold tuning, or verifier activation is performed.
 
