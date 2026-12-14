@@ -28,6 +28,20 @@ test.describe("benchmark role-store boundary parsing", () => {
     });
   });
 
+  test("accepts anonymized grantor identity after account deletion", () => {
+    expect(parseBenchmarkRoleStoreRows([{ ...validRow, granted_by: null }])).toEqual({
+      ok: true,
+      assignments: [{
+        userId,
+        role: "reviewer",
+        datasetId: "claim-eval-demo",
+        grantedBy: null,
+        grantedAt: "2026-12-14T10:00:00.000Z",
+        revokedAt: null,
+      }],
+    });
+  });
+
   test("accepts an empty trusted result as no assignments", () => {
     expect(parseBenchmarkRoleStoreRows([])).toEqual({ ok: true, assignments: [] });
   });
