@@ -1,4 +1,5 @@
 import { getPlanEntitlements } from "@/lib/entitlements/catalog";
+import { STUDY_PACK_SAFETY_INSTRUCTIONS } from "@/lib/ai/safety";
 import {
   parseStudyPackInput,
   parseStudyPackOutput,
@@ -18,6 +19,8 @@ export interface AiProvider {
    */
   generateStudyPack(input: {
     documentText: string;
+    /** Separate system/developer policy; never concatenate source text into it. */
+    systemInstruction: string;
     signal: AbortSignal;
   }): Promise<unknown>;
 }
@@ -121,6 +124,7 @@ export async function generateStudyPackWithProvider(
     const providerPromise = Promise.resolve(
       provider.generateStudyPack({
         documentText,
+        systemInstruction: STUDY_PACK_SAFETY_INSTRUCTIONS,
         signal: controller.signal,
       }),
     );
