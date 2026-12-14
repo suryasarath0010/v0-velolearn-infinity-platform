@@ -12,7 +12,7 @@ VeloLearn owns the learning experience, orchestration, product logic, user data 
 - **Authentication:** Supabase Auth using `@supabase/ssr` and `@supabase/supabase-js`.
 - **Session protection:** `proxy.ts` refreshes sessions and gates protected routes; server pages/routes re-check identity.
 - **API routes:** `app/api/`, including PDF processing at `POST /api/neural-engine` and account deletion at `POST /api/account/delete`.
-- **PDF processing:** `unpdf` extracts selectable PDF text under configured upload/page limits.
+- **PDF processing:** `unpdf` extracts selectable PDF text under configured upload/page limits. A bounded extraction-summary helper preserves page/word counts and a 2,000-character preview in both AI-disabled and AI-enabled completion events; successful extraction is also returned when optional AI study-pack generation fails. Focused tests cover whitespace normalization and preview truncation.
 - **Database:** currently no application data model. The only migration in the security baseline creates `public.security_rate_limits` and a restricted rate-limit RPC.
 - **Chat storage:** browser-local prototype data only; not a durable or secure cross-device data store.
 - **Learning Library:** browser-local metadata and bounded text previews from extracted PDFs. Entries are validated, capped and cleared during sign-out/account deletion; they are not server-persisted or synced across devices.
@@ -23,7 +23,7 @@ VeloLearn owns the learning experience, orchestration, product logic, user data 
 2. `proxy.ts` refreshes the Supabase session and applies route protection/security headers.
 3. Protected server pages and APIs independently verify the signed-in user.
 4. API handlers validate inputs, enforce limits where configured, and return no-store responses for sensitive operations.
-5. PDF extraction returns extracted text/metadata; it does not yet invoke an AI model.
+5. PDF extraction returns extracted text/metadata; it does not yet invoke an AI model. The extraction result is kept independent from optional AI generation so an AI error does not discard successfully extracted source text.
 
 ## Intended AI architecture (proposed)
 - Browser sends a typed task to a VeloLearn server endpoint.
