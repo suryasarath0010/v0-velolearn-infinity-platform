@@ -1,16 +1,8 @@
 import { z } from "zod";
+import { MAX_STUDY_PACK_OUTPUT_CHARS } from "@/lib/entitlements/catalog";
 
-/**
- * Provider-neutral input contract for the first VeloLearn AI learning task.
- * Keep document size bounded before any provider adapter receives the text.
- */
+/** Maximum extracted text accepted by the first AI learning task. */
 export const MAX_STUDY_PACK_INPUT_CHARS = 100_000;
-
-/**
- * Bound the complete generated payload, not just each individual field.
- * This protects downstream rendering and transport from unusually large output.
- */
-export const MAX_STUDY_PACK_OUTPUT_CHARS = 50_000;
 
 export const studyPackInputSchema = z
   .object({
@@ -19,9 +11,8 @@ export const studyPackInputSchema = z
   .strict();
 
 /**
- * This schema validates untrusted model output at the application boundary.
- * It does not establish factual correctness or replace moderation and
- * source-faithfulness checks.
+ * Validates untrusted model output. Structural limits are global safety
+ * ceilings; the active server-resolved subscription cap is enforced below.
  */
 export const studyPackSchema = z
   .object({
@@ -41,7 +32,7 @@ export const studyPackSchema = z
     if (totalChars > MAX_STUDY_PACK_OUTPUT_CHARS) {
       context.addIssue({
         code: "custom",
-        message: "The complete Study Pack exceeds the output size limit.",
+        message: "The complete Study Pack exceeds the platform output size limit.",
       });
     }
   });
@@ -49,15 +40,32 @@ export const studyPackSchema = z
 export type StudyPackInputContract = z.infer<typeof studyPackInputSchema>;
 export type StudyPackContract = z.infer<typeof studyPackSchema>;
 
-/** Parse and bound untrusted input before it reaches a provider adapter. */
 export function parseStudyPackInput(input: unknown): StudyPackInputContract {
   return studyPackInputSchema.parse(input);
 }
 
-/**
- * Parse untrusted structured output from a future provider adapter.
- * Callers must handle validation errors and must not return raw invalid output.
- */
-export function parseStudyPackOutput(input: unknown): StudyPackContract {
-  return studyPackSchema.parse(input);
+/** Enforce both the platform-wide hard ceiling and the active plan allowance. */
+export function parseStudyPackOutput(
+  input: unknown,
+  maxOutputChars = MAX_STUDY_PACK_OUTPUT_CHARS,
+): StudyPackContract {
+  if (
+    !Number.isSafeInteger(maxOutputChars) ||
+    maxOutputChars < 1 ||
+    maxOutputChars > MAX_STUDY_PACK_OUTPUT_CHARS
+  ) {
+    throw new RangeError("Invalid Study Pack output entitlement.");
+  }
+
+  const pack = studyPackSchema.parse(input);
+  const totalChars =
+    (pack.title?.length ?? 0) +
+    pack.summary.length +
+    pack.notes.reduce((total, note) => total + note.length, 0) +
+    pack.questions.reduce((total, question) => total + question.length, 0);
+
+  if (totalChars > maxOutputChars) {
+    throw new Error("Study Pack output exceeds the active plan limit.");
+  }
+  return pack;
 }
