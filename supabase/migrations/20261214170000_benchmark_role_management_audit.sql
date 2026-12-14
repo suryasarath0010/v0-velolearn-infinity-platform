@@ -10,7 +10,7 @@ create table private.benchmark_role_audit (
   operation text not null check (operation in ('grant', 'revoke')),
   role text not null check (role in ('reviewer', 'adjudicator', 'privacy_reviewer')),
   dataset_id text not null check (dataset_id ~ '^[a-z][a-z0-9-]{2,79}$'),
-  reason text not null check (char_length(reason) between 10 and 500),
+  reason_code text not null check (reason_code in ('project_assignment', 'review_complete', 'access_expired', 'policy_violation', 'correction')),
   occurred_at timestamptz not null default clock_timestamp()
 );
 
@@ -49,7 +49,7 @@ create or replace function public.manage_benchmark_role_assignment(
   p_role text,
   p_dataset_id text,
   p_assignment_id uuid,
-  p_reason text
+  p_reason_code text
 )
 returns table (
   assignment_id uuid,
@@ -74,9 +74,8 @@ begin
     or p_role not in ('reviewer', 'adjudicator', 'privacy_reviewer')
     or p_dataset_id is null
     or p_dataset_id !~ '^[a-z][a-z0-9-]{2,79}$'
-    or p_reason is null
-    or char_length(btrim(p_reason)) < 10
-    or char_length(p_reason) > 500
+    or p_reason_code is null
+    or p_reason_code not in ('project_assignment', 'review_complete', 'access_expired', 'policy_violation', 'correction')
     or p_operation is null
     or p_operation not in ('grant', 'revoke')
   then
@@ -128,11 +127,11 @@ begin
   end if;
 
   insert into private.benchmark_role_audit as audit_event (
-    actor_id, target_user_id, assignment_id, operation, role, dataset_id, reason
+    actor_id, target_user_id, assignment_id, operation, role, dataset_id, reason_code
   )
   values (
     v_actor_id, p_target_user_id, v_assignment_id, p_operation, p_role,
-    p_dataset_id, btrim(p_reason)
+    p_dataset_id, p_reason_code
   )
   returning audit_event.occurred_at into v_occurred_at;
 
