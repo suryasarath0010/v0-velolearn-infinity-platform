@@ -73,7 +73,7 @@ declare
 begin
   if p_request_id is null
     or p_user_id is null
-    or p_plan_id not in ('free', 'plus', 'pro', 'ultra')
+    or p_plan_id is null or p_plan_id not in ('free', 'plus', 'pro', 'ultra')
     or p_input_characters is null or p_input_characters < 1 or p_input_characters > 100000
     or p_reserved_output_characters is null or p_reserved_output_characters < 1 or p_reserved_output_characters > 100000
     or p_monthly_limit_units is null or p_monthly_limit_units < 1 or p_monthly_limit_units > 100000000
@@ -156,6 +156,7 @@ declare
   now_time timestamptz := clock_timestamp();
   month_start timestamptz;
   actual integer;
+  request_created_at timestamptz;
 begin
   if p_request_id is null
     or p_user_id is null
@@ -163,6 +164,20 @@ begin
   then
     raise exception 'invalid AI usage settlement parameters';
   end if;
+
+  select created_at into request_created_at
+  from public.ai_usage_events
+  where request_id = p_request_id and user_id = p_user_id;
+
+  if not found then
+    return jsonb_build_object('settled', false, 'reason', 'reservation_not_found');
+  end if;
+
+  month_start := date_trunc('month', request_created_at at time zone 'UTC') at time zone 'UTC';
+  -- Match the reservation function's lock order: advisory lock before row lock.
+  perform pg_advisory_xact_lock(
+    hashtextextended(p_user_id::text || ':' || month_start::text, 0)
+  );
 
   select * into usage_row
   from public.ai_usage_events
@@ -193,11 +208,6 @@ begin
   if actual > usage_row.reserved_units then
     return jsonb_build_object('settled', false, 'reason', 'reservation_exceeded');
   end if;
-
-  month_start := date_trunc('month', usage_row.created_at at time zone 'UTC') at time zone 'UTC';
-  perform pg_advisory_xact_lock(
-    hashtextextended(p_user_id::text || ':' || month_start::text, 0)
-  );
 
   update public.ai_usage_events
   set status = 'settled',
