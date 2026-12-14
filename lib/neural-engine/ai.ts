@@ -1,17 +1,16 @@
 // The single place where VeloLearn talks to an AI service.
 //
 // No AI service is connected yet, so this deliberately fails with a clear,
-// honest error instead of producing pretend notes. When we choose and connect
-// a provider (with a parent or guardian's approval, since it needs an account
-// and an API key kept in a private environment variable), only this file
-// changes. The rest of the Neural Engine already expects this function.
+// honest error instead of producing pretend notes. When an approved provider
+// is eventually connected, its untrusted structured output must be validated
+// with parseStudyPackOutput before it reaches the application.
+//
+// Keep this seam provider-neutral. Never expose provider credentials to the
+// browser or enable a provider without the required adult/legal review.
 
-export interface StudyPack {
-  title?: string;
-  summary: string;
-  notes: string[];
-  questions: string[];
-}
+import type { StudyPackContract } from "@/lib/ai/contracts";
+
+export type StudyPack = StudyPackContract;
 
 export class AiNotConfiguredError extends Error {
   constructor() {
