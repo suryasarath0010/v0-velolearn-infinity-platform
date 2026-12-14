@@ -11,6 +11,7 @@ test.describe("starting a social sign-in", () => {
   for (const [label, provider] of [
     ["Google", "google"],
     ["GitHub", "github"],
+    ["Apple", "apple"],
   ] as const) {
     test(`${label}: sends a PKCE request with a safe return address`, async ({ page, baseURL }) => {
       let authorizeUrl: URL | null = null;
