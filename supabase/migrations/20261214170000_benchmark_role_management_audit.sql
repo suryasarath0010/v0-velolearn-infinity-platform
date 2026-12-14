@@ -82,15 +82,19 @@ begin
     raise exception using errcode = '22023', message = 'invalid benchmark role management request';
   end if;
 
-  if not exists (
-    select 1
-    from private.benchmark_role_assignments as admin_assignment
-    where admin_assignment.user_id = v_actor_id
-      and admin_assignment.role = 'dataset_admin'
-      and admin_assignment.granted_at <= statement_timestamp()
-      and admin_assignment.revoked_at is null
-      and (admin_assignment.dataset_id is null or admin_assignment.dataset_id = p_dataset_id)
-  ) then
+  -- Lock the qualifying admin assignment until this transaction commits.
+  -- A concurrent revocation must either win before this check or wait until
+  -- this already-authorized operation has completed.
+  perform 1
+  from private.benchmark_role_assignments as admin_assignment
+  where admin_assignment.user_id = v_actor_id
+    and admin_assignment.role = 'dataset_admin'
+    and admin_assignment.granted_at <= statement_timestamp()
+    and admin_assignment.revoked_at is null
+    and (admin_assignment.dataset_id is null or admin_assignment.dataset_id = p_dataset_id)
+  for share;
+
+  if not found then
     raise exception using errcode = '42501', message = 'dataset administrator access required';
   end if;
 
