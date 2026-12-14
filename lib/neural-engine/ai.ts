@@ -8,6 +8,7 @@ import {
   generateStudyPackWithProvider,
 } from "@/lib/ai/provider";
 import type { StudyPackContract } from "@/lib/ai/contracts";
+import type { AiExecutionOptions } from "@/lib/ai/provider";
 import {
   createAiProviderRegistry,
   type AiProviderRegistry,
@@ -27,6 +28,7 @@ export interface NeuralEngine {
   generateStudyPack(
     documentText: string,
     signal: AbortSignal,
+    options?: AiExecutionOptions,
   ): Promise<StudyPack>;
 }
 
@@ -44,13 +46,13 @@ export function createNeuralEngine(
   return {
     isConfigured,
 
-    async generateStudyPack(documentText, signal) {
+    async generateStudyPack(documentText, signal, options) {
       if (!isConfigured() || selectedProviderId === null) {
         throw new AiNotConfiguredError();
       }
 
       const provider = registry.get(selectedProviderId);
-      return generateStudyPackWithProvider(provider, { documentText, signal });
+      return generateStudyPackWithProvider(provider, { documentText, signal }, options);
     },
   };
 }
@@ -66,6 +68,7 @@ export function isAiConfigured(): boolean {
 export async function generateStudyPack(
   documentText: string,
   signal: AbortSignal,
+  options?: AiExecutionOptions,
 ): Promise<StudyPack> {
-  return defaultNeuralEngine.generateStudyPack(documentText, signal);
+  return defaultNeuralEngine.generateStudyPack(documentText, signal, options);
 }
