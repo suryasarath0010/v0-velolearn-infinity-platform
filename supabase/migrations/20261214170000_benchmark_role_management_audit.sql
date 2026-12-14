@@ -4,8 +4,8 @@
 
 create table private.benchmark_role_audit (
   id bigint generated always as identity primary key,
-  actor_id uuid not null references auth.users(id) on delete restrict,
-  target_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_id uuid references auth.users(id) on delete set null,
+  target_user_id uuid references auth.users(id) on delete set null,
   assignment_id uuid not null,
   operation text not null check (operation in ('grant', 'revoke')),
   role text not null check (role in ('reviewer', 'adjudicator', 'privacy_reviewer')),
