@@ -8,10 +8,10 @@
 export const MAX_STUDY_PACK_OUTPUT_CHARS = 100_000;
 
 export const PLAN_ENTITLEMENTS = {
-  free: { ai: { studyPackOutputChars: 8_000 } },
-  plus: { ai: { studyPackOutputChars: 20_000 } },
-  pro: { ai: { studyPackOutputChars: 50_000 } },
-  ultra: { ai: { studyPackOutputChars: 100_000 } },
+  free: { ai: { studyPackOutputChars: 8_000, monthlyCharacterUnits: 100_000 } },
+  plus: { ai: { studyPackOutputChars: 20_000, monthlyCharacterUnits: 500_000 } },
+  pro: { ai: { studyPackOutputChars: 50_000, monthlyCharacterUnits: 2_000_000 } },
+  ultra: { ai: { studyPackOutputChars: 100_000, monthlyCharacterUnits: 5_000_000 } },
 } as const;
 
 export type VeloLearnPlanId = keyof typeof PLAN_ENTITLEMENTS;
