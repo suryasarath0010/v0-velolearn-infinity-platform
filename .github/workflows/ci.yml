@@ -56,7 +56,7 @@ jobs:
             'lib/auth/*.ts' \
             'lib/supabase/*.ts' \
             'app/auth/**/route.ts' \
-            'app/api/account/delete/route.ts' \
+            'app/api/account/delete/route.ts' \\\n            'app/api/benchmark/**/route.ts' \\
             'components/auth/*.tsx' \
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
