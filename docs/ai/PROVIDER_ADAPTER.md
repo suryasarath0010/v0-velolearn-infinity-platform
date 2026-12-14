@@ -190,14 +190,46 @@ test verifier that returns "entailed" is not promoted: a configured verifier
 must first pass a separately reviewed, representative benchmark and safety
 review. The current assessment therefore remains `review_required`.
 
-The synthetic smoke set includes direct entailment, negation, numeric conflict,
-missing evidence, and related-but-unsupported examples. The scoring harness
-reports per-class precision/recall/F1, accuracy on non-abstained examples, and
-coverage; abstentions are not counted as correct. This tiny synthetic set only
-tests evaluator wiring and is not evidence of model quality.
+The versioned synthetic smoke set (`synthetic-smoke-v2`) contains 20 cases
+across paraphrase, negation, numeric values and units, temporal facts, causal
+claims, quantifier scope, unsupported details, and conflicting source evidence.
+Each case has a short annotation note. The scoring harness reports per-class
+precision/recall/F1, macro-F1, an abstention-aware confusion matrix, accuracy on
+non-abstained examples, and coverage. Abstentions reduce coverage and are
+counted against recall for their gold class; they are never counted as correct.
+
+This remains a synthetic engineering fixture, not an expert-labelled dataset.
+Its labels are not evidence of model quality. Before evaluating or selecting a
+real verifier, VeloLearn needs a held-out, expert-labelled dataset with multiple
+reviewers, documented adjudication, curriculum and language coverage, hard
+negatives, prompt-injection cases, and privacy review. Keep development and
+held-out test splits separate; do not tune thresholds against the final test set.
 
 No semantic model, provider SDK, credentials, or external calls are enabled.
 A real verifier requires a representative expert-labelled dataset, adversarial
 and multilingual cases, calibration and error analysis, privacy/safety review,
 and adult/guardian approval for any provider or live learner data. Until then,
 VeloLearn must continue to label these claims as requiring review.
+
+
+## Benchmark governance and dataset readiness
+
+The current benchmark is versioned as `synthetic-smoke-v2` and contains 20
+synthetic cases across seven reasoning categories. It is intended only to test
+metric computation and selected edge-case wiring. It is not a representative
+or expert-labelled evaluation set and must not be used to advertise accuracy.
+
+A real benchmark should be built from appropriately licensed, privacy-reviewed
+material with personal data removed. Qualified subject-matter reviewers should
+label each claim-source pair independently, record rationales, and adjudicate
+disagreements. The dataset should include curriculum and age-band coverage,
+multilingual examples, source contradictions, negation, numerical/unit/date
+conflicts, causal and scope errors, unsupported details, and adversarial
+document instructions. Keep a development split separate from a held-out test
+split; freeze the test split before model selection and threshold tuning.
+
+Report per-class precision, recall and F1, macro-F1, confusion matrices,
+abstention rate, coverage, and subgroup performance. Inspect false-entailment
+errors separately: a verifier that confidently marks unsupported claims as
+entailed is particularly risky. No model is eligible for learner-facing use
+based on this synthetic suite alone.
