@@ -73,19 +73,51 @@ test.describe("Study Pack source intelligence", () => {
     })).toThrow();
   });
 
-  test("records repeated exact matches without inventing page numbers", () => {
-    const repeatedSource = "Key concept appears. Key concept appears.";
+  test("maps evidence to the original one-based PDF page", () => {
+    const pageAware = createPageAwarePdfSource([
+      "Photosynthesis is the process by which green plants make food using sunlight.",
+      "Chlorophyll absorbs light energy.",
+    ]);
+    const pack = parseStudyPackOutput({
+      summary: "Plants use sunlight to make food.",
+      notes: ["Chlorophyll absorbs light energy."],
+      questions: [],
+      sourceEvidence: [
+        { targetType: "summary", targetIndex: 0, quote: "green plants make food using sunlight" },
+        { targetType: "note", targetIndex: 0, quote: "Chlorophyll absorbs light energy" },
+      ],
+    });
+    const result = resolveStudyPackSourceIntelligence(pageAware.text, pack, pageAware.pageSpans);
+    expect(result.pageCount).toBe(2);
+    expect(result.links[0].references[0].pageNumbers).toEqual([1]);
+    expect(result.links[1].references[0].pageNumbers).toEqual([2]);
+  });
+
+  test("maps repeated quotations to each page where they occur", () => {
+    const pageAware = createPageAwarePdfSource([
+      "Key concept appears.",
+      "Key concept appears.",
+    ]);
     const pack = parseStudyPackOutput({
       summary: "Key concept.",
-      notes: ["Another note."],
+      notes: ["A separate note."],
       questions: [],
       sourceEvidence: [{ targetType: "summary", targetIndex: 0, quote: "Key concept" }],
     });
     const result = resolveStudyPackSourceIntelligence(pageAware.text, pack, pageAware.pageSpans);
-    const summary = result.links.find((link) => link.targetType === "summary");
-    const note = result.links.find((link) => link.targetType === "note");
-    expect(result.pageCount).toBe(2);
-    expect(summary?.references[0].pageNumbers).toEqual([1]);
-    expect(note?.references[0].pageNumbers).toEqual([2]);
+    expect(result.links[0].references).toHaveLength(2);
+    expect(result.links[0].references.map((reference) => reference.pageNumbers)).toEqual([[1], [2]]);
+  });
+
+  test("attributes a quotation spanning a page break to both pages", () => {
+    const pageAware = createPageAwarePdfSource(["A phrase on", "the next page"]);
+    const pack = parseStudyPackOutput({
+      summary: "A phrase crosses pages.",
+      notes: ["A separate note."],
+      questions: [],
+      sourceEvidence: [{ targetType: "summary", targetIndex: 0, quote: "on\nthe next" }],
+    });
+    const result = resolveStudyPackSourceIntelligence(pageAware.text, pack, pageAware.pageSpans);
+    expect(result.links[0].references[0].pageNumbers).toEqual([1, 2]);
   });
 });
