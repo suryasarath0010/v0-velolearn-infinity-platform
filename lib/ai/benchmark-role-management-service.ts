@@ -8,7 +8,7 @@ export type ManageBenchmarkRoleInput = {
   role: "reviewer" | "adjudicator" | "privacy_reviewer";
   datasetId: string;
   assignmentId: string | null;
-  reason: string;
+  reasonCode: "project_assignment" | "review_complete" | "access_expired" | "policy_violation" | "correction";
 };
 
 export type ManageBenchmarkRoleResult =
@@ -45,7 +45,7 @@ export async function manageCurrentBenchmarkRole(
       p_role: input.role,
       p_dataset_id: input.datasetId,
       p_assignment_id: input.assignmentId,
-      p_reason: input.reason,
+      p_reason_code: input.reasonCode,
     });
     if (error) {
       const code = typeof error.code === "string" ? error.code : "";
