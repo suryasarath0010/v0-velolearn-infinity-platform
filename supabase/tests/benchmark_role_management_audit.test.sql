@@ -49,7 +49,7 @@ begin
       'reviewer',
       'claim-eval-demo',
       null,
-      'Unauthorized actor attempt'
+      'project_assignment'
     );
     raise exception 'non-admin unexpectedly granted a role';
   exception when insufficient_privilege then
@@ -69,7 +69,7 @@ begin
       'reviewer',
       'claim-eval-demo',
       null,
-      'Self grant should be rejected'
+      'project_assignment'
     );
     raise exception 'self-grant unexpectedly succeeded';
   exception when sqlstate '22023' then
@@ -83,7 +83,7 @@ begin
       'dataset_admin',
       'claim-eval-demo',
       null,
-      'Admin promotion should be rejected'
+      'project_assignment'
     );
     raise exception 'dataset_admin promotion unexpectedly succeeded';
   exception when sqlstate '22023' then
@@ -100,7 +100,7 @@ from public.manage_benchmark_role_assignment(
   'reviewer',
   'claim-eval-demo',
   null,
-  'Approved synthetic dataset reviewer'
+  'project_assignment'
 );
 
 reset role;
@@ -128,7 +128,7 @@ select * from public.manage_benchmark_role_assignment(
   'reviewer',
   'claim-eval-demo',
   (select assignment_id from granted_assignment),
-  'Reviewer assignment ended'
+  'review_complete'
 );
 
 reset role;
