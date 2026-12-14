@@ -45,7 +45,6 @@ for each row execute function private.reject_benchmark_audit_mutation();
 
 create or replace function public.manage_benchmark_role_assignment(
   p_operation text,
-  p_actor_id uuid,
   p_target_user_id uuid,
   p_role text,
   p_dataset_id text,
@@ -62,12 +61,15 @@ security definer
 set search_path = pg_catalog, private
 as $$
 declare
+  v_actor_id uuid;
   v_assignment_id uuid;
   v_occurred_at timestamptz;
 begin
-  if p_actor_id is null
+  v_actor_id := auth.uid();
+
+  if v_actor_id is null
     or p_target_user_id is null
-    or p_actor_id = p_target_user_id
+    or v_actor_id = p_target_user_id
     or p_role is null
     or p_role not in ('reviewer', 'adjudicator', 'privacy_reviewer')
     or p_dataset_id is null
@@ -84,7 +86,7 @@ begin
   if not exists (
     select 1
     from private.benchmark_role_assignments as admin_assignment
-    where admin_assignment.user_id = p_actor_id
+    where admin_assignment.user_id = v_actor_id
       and admin_assignment.role = 'dataset_admin'
       and admin_assignment.granted_at <= statement_timestamp()
       and admin_assignment.revoked_at is null
@@ -102,7 +104,7 @@ begin
       user_id, role, dataset_id, granted_by, granted_at
     )
     values (
-      p_target_user_id, p_role, p_dataset_id, p_actor_id, statement_timestamp()
+      p_target_user_id, p_role, p_dataset_id, v_actor_id, statement_timestamp()
     )
     returning id into v_assignment_id;
   else
@@ -129,7 +131,7 @@ begin
     actor_id, target_user_id, assignment_id, operation, role, dataset_id, reason
   )
   values (
-    p_actor_id, p_target_user_id, v_assignment_id, p_operation, p_role,
+    v_actor_id, p_target_user_id, v_assignment_id, p_operation, p_role,
     p_dataset_id, btrim(p_reason)
   )
   returning audit_event.occurred_at into v_occurred_at;
@@ -138,10 +140,10 @@ begin
 end;
 $$;
 
-comment on function public.manage_benchmark_role_assignment(text, uuid, uuid, text, text, uuid, text) is
-  'Service-role-only grant/revoke RPC. Verifies an existing dataset_admin assignment, prohibits self-grants and dataset_admin grants, and writes an append-only audit event atomically.';
+comment on function public.manage_benchmark_role_assignment(text, uuid, text, text, uuid, text) is
+  'Authenticated-user grant/revoke RPC. Derives the actor from auth.uid(), verifies an existing dataset_admin assignment, prohibits self-grants and dataset_admin grants, and writes an append-only audit event atomically.';
 
-revoke all on function public.manage_benchmark_role_assignment(text, uuid, uuid, text, text, uuid, text)
+revoke all on function public.manage_benchmark_role_assignment(text, uuid, text, text, uuid, text)
   from public, anon, authenticated, service_role;
-grant execute on function public.manage_benchmark_role_assignment(text, uuid, uuid, text, text, uuid, text)
-  to service_role;
+grant execute on function public.manage_benchmark_role_assignment(text, uuid, text, text, uuid, text)
+  to authenticated;
