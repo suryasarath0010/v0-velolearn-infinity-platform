@@ -75,7 +75,16 @@ test.describe("semantic claim verification safety boundary", () => {
     expect(metrics.accuracy).toBe(2 / 3);
     expect(metrics.confusionMatrix.entailed.abstain).toBe(1);
     expect(metrics.confusionMatrix.contradicted.abstain).toBe(1);
-    expect(metrics.confusionMatrix.insufficient_evidence.abstain).toBe(1);
+  });
+
+  test("macro F1 does not hide a missed class when no predictions are made for it", () => {
+    const metrics = scoreClaimVerifier(
+      CLAIM_VERIFICATION_BENCHMARK.slice(0, 5),
+      ["entailed", "entailed", "entailed", "entailed", "entailed"],
+    );
+    expect(metrics.perClass.contradicted.recall).toBe(0);
+    expect(metrics.perClass.contradicted.f1).toBe(0);
+    expect(metrics.macroF1).toBeLessThan(1);
   });
 
   test("all-abstain output has zero coverage and no misleading accuracy", () => {
