@@ -23,11 +23,13 @@ The shared `generateStudyPackWithProvider` orchestration boundary:
 
 1. Rejects requests that were already cancelled.
 2. Validates and bounds document text before calling an adapter (100,000
-   characters maximum).
+   characters maximum). The PDF route preserves extraction results and returns
+   a clear length-limit warning when a document exceeds this AI-task limit.
 3. Enforces a 30-second default deadline and a hard 120-second maximum.
 4. Passes a combined cancellation signal to the adapter and rejects late output.
-5. Converts provider failures to a generic application error so raw provider
-   messages and account details are not returned to the UI.
+5. Converts invalid input and provider failures to generic application errors
+   so raw schema issues, provider messages, and account details are not returned
+   to the UI.
 6. Validates the returned value using the strict Study Pack schema in
    `lib/ai/contracts.ts`.
 

@@ -4,9 +4,11 @@ import { z } from "zod";
  * Provider-neutral input contract for the first VeloLearn AI learning task.
  * Keep document size bounded before any provider adapter receives the text.
  */
+export const MAX_STUDY_PACK_INPUT_CHARS = 100_000;
+
 export const studyPackInputSchema = z
   .object({
-    documentText: z.string().trim().min(1).max(100_000),
+    documentText: z.string().trim().min(1).max(MAX_STUDY_PACK_INPUT_CHARS),
   })
   .strict();
 

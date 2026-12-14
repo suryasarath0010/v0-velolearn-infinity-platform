@@ -35,6 +35,13 @@ export class AiRequestTimeoutError extends Error {
   }
 }
 
+export class AiInputValidationError extends Error {
+  constructor() {
+    super("The document text could not be validated for AI processing.");
+    this.name = "AiInputValidationError";
+  }
+}
+
 export class AiProviderRequestError extends Error {
   constructor() {
     // Do not surface raw provider errors; they can contain request or account data.
@@ -64,9 +71,15 @@ export async function generateStudyPackWithProvider(
     throw new AiRequestAbortedError();
   }
 
-  const { documentText } = parseStudyPackInput({
-    documentText: input.documentText,
-  });
+  let documentText: string;
+  try {
+    ({ documentText } = parseStudyPackInput({
+      documentText: input.documentText,
+    }));
+  } catch {
+    // Do not leak Zod issue details or raw input characteristics to callers.
+    throw new AiInputValidationError();
+  }
   const timeoutMs = options.timeoutMs ?? DEFAULT_AI_PROVIDER_TIMEOUT_MS;
   if (
     !Number.isSafeInteger(timeoutMs) ||

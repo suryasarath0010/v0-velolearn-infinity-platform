@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  AiInputValidationError,
   AiProviderRequestError,
   AiRequestAbortedError,
   AiRequestTimeoutError,
@@ -29,6 +30,25 @@ test.describe("provider-neutral AI orchestration boundary", () => {
     await expect(
       generateStudyPackWithProvider(provider, request()),
     ).resolves.toEqual(validOutput);
+  });
+
+  test("sanitizes invalid input instead of leaking raw schema errors", async () => {
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async () => validOutput,
+    };
+
+    const error = await generateStudyPackWithProvider(
+      provider,
+      { documentText: "   ", signal: new AbortController().signal },
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(AiInputValidationError);
+    expect(error).toMatchObject({
+      name: "AiInputValidationError",
+      message: "The document text could not be validated for AI processing.",
+    });
+    expect(error).not.toHaveProperty("issues");
   });
 
   test("rejects malformed provider output", async () => {
