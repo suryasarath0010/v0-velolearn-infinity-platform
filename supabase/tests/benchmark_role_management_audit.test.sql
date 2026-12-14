@@ -1,10 +1,10 @@
 -- Integration tests run against disposable PostgreSQL with Supabase-like roles.
 begin;
 
-insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
+insert into auth.users (id)
 values
-  ('b1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'benchmark-admin@test.invalid', '', now(), now()),
-  ('b1000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'benchmark-reviewer@test.invalid', '', now(), now())
+  ('b1000000-0000-4000-8000-000000000001'),
+  ('b1000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
 insert into private.benchmark_role_assignments (user_id, role, dataset_id, granted_by, granted_at)
