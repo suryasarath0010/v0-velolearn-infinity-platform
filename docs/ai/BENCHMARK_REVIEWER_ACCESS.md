@@ -96,13 +96,21 @@ non-exposed schema, pin `search_path`, validate the authenticated actor,
 and have EXECUTE revoked from PUBLIC by default. Prefer ordinary server-side
 queries over security-definer functions when possible.
 
+## Restricted role management and audit (committed; disposable-DB verification pending)
+
+- `supabase/migrations/20261214170000_benchmark_role_management_audit.sql` adds a private append-only audit table and a service-role-only `manage_benchmark_role_assignment` RPC.
+- `lib/ai/benchmark-role-management-service.ts` derives the actor from `auth.getUser()`, requires the actor to pass the existing dataset-admin authorization policy, and calls the narrow RPC. The database independently rechecks the actor's current admin assignment.
+- `POST /api/benchmark/roles` requires a same-origin request, bounded strict JSON, a verified session, and an existing dataset-admin assignment for that dataset. It supports grants and revocations only for `reviewer`, `adjudicator`, and `privacy_reviewer` roles.
+- The API prohibits self-grants, self-revocation, global grants, and all grants/revocations of `dataset_admin`. A dataset-scoped admin cannot manage another dataset. Initial/global dataset-admin provisioning remains a database-owner operation outside the application API.
+- Grant/revoke and the audit event are one database transaction. Audit rows contain only actor, target, assignment ID, operation, role, dataset, reason and server timestamp; direct browser/service-role table access is denied and UPDATE/DELETE are blocked by a trigger.
+- The disposable PostgreSQL workflow now applies and tests this migration, including role grants, revocation, audit append-only behavior and access boundaries.
+
 ## Not implemented yet
 
-- No audit table or assignment-management API exists.
-- The migration has been committed but has not been applied to any hosted Supabase project.
-- No reviewer data routes, UI, invitations, or account assignments exist; the authorization-check endpoint is not a data API.
+- The migrations have not been applied to any hosted Supabase project.
+- No reviewer data routes, management UI, invitations, or real account assignments exist; the role API only manages metadata and does not expose benchmark content.
 - The policy module remains pure; the server service authenticates and calls the private role-store RPC.
-- No real reviewer assignments or learner data are present. New assignments require trusted database-owner provisioning until a separately reviewed management workflow exists.
+- No real reviewer assignments or learner data are present. A first dataset administrator must still be provisioned by a trusted database owner; the application cannot create or promote dataset administrators.
 
 The migration and disposable-PostgreSQL SQL test are committed. The CI job
 creates a throwaway PostgreSQL 16 instance, models Supabase API roles (including
