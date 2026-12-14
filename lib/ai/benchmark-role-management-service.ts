@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { parseBenchmarkRoleRateLimitDetails } from "@/lib/ai/benchmark-role-rate-limit";
 
 export type ManageBenchmarkRoleInput = {
   operation: "grant" | "revoke";
@@ -15,6 +16,7 @@ export type ManageBenchmarkRoleResult =
   | { status: "unauthenticated" }
   | { status: "forbidden" }
   | { status: "unavailable" }
+  | { status: "rate_limited"; retryAfterSeconds: string }
   | { status: "conflict" }
   | { status: "not_found" }
   | { status: "success"; assignmentId: string; operation: "grant" | "revoke"; occurredAt: string };
@@ -52,6 +54,10 @@ export async function manageCurrentBenchmarkRole(
       if (code === "42501") return { status: "forbidden" };
       if (code === "23505") return { status: "conflict" };
       if (code === "P0002") return { status: "not_found" };
+      if (code === "PGRST") {
+        const rateLimit = parseBenchmarkRoleRateLimitDetails(error.details);
+        if (rateLimit) return { status: "rate_limited", retryAfterSeconds: rateLimit.retryAfterSeconds };
+      }
       return { status: "unavailable" };
     }
     if (!Array.isArray(data) || data.length !== 1) return { status: "unavailable" };
