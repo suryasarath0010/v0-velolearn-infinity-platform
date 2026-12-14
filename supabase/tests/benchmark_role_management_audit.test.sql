@@ -105,7 +105,7 @@ from public.manage_benchmark_role_assignment(
 
 reset role;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from private.benchmark_role_assignments
@@ -133,7 +133,7 @@ select * from public.manage_benchmark_role_assignment(
 
 reset role;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from private.benchmark_role_assignments
@@ -143,9 +143,9 @@ begin
     raise exception 'revoke RPC did not revoke the expected assignment';
   end if;
 end;
-$;
+$$;
 
-do $
+do $$
 begin
   if (select count(*) from private.benchmark_role_audit) <> 2 then
     raise exception 'grant and revoke must each create one audit event';
