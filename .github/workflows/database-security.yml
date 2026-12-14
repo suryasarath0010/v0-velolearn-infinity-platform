@@ -191,8 +191,8 @@ jobs:
             FROM public.security_rate_limits AS rate
             WHERE bucket_key = '$bucket';
 
-            IF assignment_count <> 10 OR audit_count <> 10 OR request_count <> 20 THEN
-              RAISE EXCEPTION 'mutation rate-limit invariant failed: assignments %, audit %, attempts %',
+            IF assignment_count <> 10 OR audit_count <> 10 OR request_count <> 10 THEN
+              RAISE EXCEPTION 'mutation rate-limit invariant failed: assignments %, audit %, accepted requests %',
                 assignment_count, audit_count, request_count;
             END IF;
           END
