@@ -15,6 +15,7 @@ The reviewed authentication paths have several useful protections in place:
 - PKCE is exercised in the synthetic OAuth flow tests.
 - Account deletion checks authentication, exact request origin, explicit confirmation, and a shared rate limit before revoking sessions and deleting the user.
 - The service-role client is isolated in a `server-only` module.
+- Password changes now report the result of the separate other-session revocation attempt accurately; a failed or uncertain revocation is not presented as successful.
 
 No confirmed exploitable issue was found in this static pass. Real provider and live-session behavior remain unverified because no live Supabase credentials or provider configuration are available in the Vercel project.
 
@@ -42,6 +43,14 @@ No confirmed exploitable issue was found in this static pass. Real provider and 
 - `lib/supabase/admin.ts` is marked `server-only`; the service-role key is not read by browser code.
 - Important platform limitation: already-issued access JWTs may remain valid until expiry. Sensitive operations should use short token lifetimes or an explicit session-revocation check if immediate revocation is required.
 
+### Password-change session handling
+
+- After `auth.updateUser({ password })` succeeds, the client separately calls `auth.signOut({ scope: "others" })`.
+- The result is checked, including returned errors and thrown failures.
+- The UI message distinguishes confirmed other-session revocation from an outcome that could not be confirmed, while preserving the fact that the password itself changed successfully.
+- `tests/session-revocation.spec.ts` covers both message outcomes.
+- This is client-side best-effort session cleanup, not proof of immediate invalidation of already-issued access JWTs.
+
 ## Existing automated coverage
 
 The security branch includes:
@@ -50,8 +59,9 @@ The security branch includes:
 - `tests/auth-configured.spec.ts`: fake configured-but-unreachable service, signed-out route/API gates, security headers, origin checks, and invalid recovery links.
 - `tests/oauth-flow.spec.ts`: synthetic Google/GitHub/Apple PKCE initiation, hostile redirect rejection, callback error sanitisation, forged code rejection, and forwarded-host spoofing.
 - `tests/oauth-units.spec.ts` and `tests/redirect.spec.ts`: focused redirect/provider validation.
+- `tests/session-revocation.spec.ts`: honest password-change messaging when other-session revocation succeeds or cannot be confirmed.
 
-GitHub Actions run `49278703496` completed successfully for TypeScript, focused AI/auth lint, and browser end-to-end tests. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured.
+GitHub Actions run `49282279968` completed successfully for TypeScript, focused AI/auth lint, and browser end-to-end tests. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured.
 
 ## Follow-up items before enabling real accounts
 
@@ -59,9 +69,8 @@ GitHub Actions run `49278703496` completed successfully for TypeScript, focused 
 2. Configure one OAuth provider at a time and verify its callback URL, PKCE exchange, account linking behavior, and error handling with disposable test accounts.
 3. Test email confirmation, resend, password reset, and password change with a dedicated staging inbox.
 4. Verify account deletion using a disposable staging account, including failure paths. Do not use a real learner account.
-5. Review the best-effort `signOut({ scope: "others" })` after password changes: the current client ignores a revocation error, so the UI should not imply that other sessions were definitely revoked when that call fails.
-6. Decide whether immediate access-token revocation is required for sensitive operations; global sign-out alone does not invalidate already-issued JWTs before expiry.
-7. Add abuse/rate-limit monitoring and confirm Supabase Auth's configured email and sign-in limits before public launch.
+5. Decide whether immediate access-token revocation is required for sensitive operations; global sign-out alone does not invalidate already-issued JWTs before expiry.
+6. Add abuse/rate-limit monitoring and confirm Supabase Auth's configured email and sign-in limits before public launch.
 
 ## Explicit non-claims
 
