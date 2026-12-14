@@ -79,6 +79,8 @@ begin
     from private.benchmark_role_assignments as assignment
     where assignment.user_id = p_user_id
       and (assignment.dataset_id is null or assignment.dataset_id = p_dataset_id)
+      and assignment.revoked_at is null
+      and assignment.granted_at <= statement_timestamp()
     order by assignment.granted_at desc, assignment.id
     limit 101;
 end;
