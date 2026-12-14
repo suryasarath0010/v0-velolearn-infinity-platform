@@ -35,10 +35,11 @@ export function resolvePlanFromSubscription(
     if (!Number.isFinite(start) || start > now) return "free";
   }
 
-  if (row.current_period_end) {
-    const end = Date.parse(row.current_period_end);
-    if (!Number.isFinite(end) || end <= now) return "free";
-  }
+  // Paid access always requires an explicit, unexpired billing period end.
+  // Missing dates never turn a stale record into permanent premium access.
+  if (!row.current_period_end) return "free";
+  const end = Date.parse(row.current_period_end);
+  if (!Number.isFinite(end) || end <= now) return "free";
 
   const entitlements = getPlanEntitlements(row.plan_id);
   return entitlements === getPlanEntitlements("free")
