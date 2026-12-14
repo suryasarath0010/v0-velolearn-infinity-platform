@@ -125,14 +125,14 @@ begin
     end if;
   end if;
 
-  insert into private.benchmark_role_audit (
+  insert into private.benchmark_role_audit as audit_event (
     actor_id, target_user_id, assignment_id, operation, role, dataset_id, reason
   )
   values (
     p_actor_id, p_target_user_id, v_assignment_id, p_operation, p_role,
     p_dataset_id, btrim(p_reason)
   )
-  returning occurred_at into v_occurred_at;
+  returning audit_event.occurred_at into v_occurred_at;
 
   return query select v_assignment_id, p_operation, v_occurred_at;
 end;
