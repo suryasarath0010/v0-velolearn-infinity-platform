@@ -25,6 +25,20 @@ test.describe("explicit AI provider registry", () => {
     expect(() => registry.get("openai")).toThrow(AiProviderNotFoundError);
   });
 
+  test("does not echo an unknown provider ID in lookup errors", () => {
+    const registry = createAiProviderRegistry();
+    let message = "";
+
+    try {
+      registry.get("private-provider-id");
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+
+    expect(message).toBe("The requested AI provider is not registered.");
+    expect(message).not.toContain("private-provider-id");
+  });
+
   test("resolves only explicitly registered providers", () => {
     const openai = provider("openai");
     const registry = createAiProviderRegistry([openai]);
