@@ -124,7 +124,7 @@ jobs:
           DELETE FROM public.security_rate_limits WHERE bucket_key = '$bucket';
           INSERT INTO auth.users (id)
           SELECT ('b3000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid
-          FROM generate_series(0, 20) AS i
+          FROM generate_series(0, 20) AS seq(i)
           ON CONFLICT (id) DO NOTHING;
           INSERT INTO private.benchmark_role_assignments
             (user_id, role, dataset_id, granted_by, granted_at)
@@ -187,8 +187,8 @@ jobs:
               AND operation = 'grant'
               AND dataset_id = 'rate-limit-demo';
 
-            SELECT request_count INTO request_count
-            FROM public.security_rate_limits
+            SELECT rate.request_count INTO request_count
+            FROM public.security_rate_limits AS rate
             WHERE bucket_key = '$bucket';
 
             IF assignment_count <> 10 OR audit_count <> 10 OR request_count <> 20 THEN
