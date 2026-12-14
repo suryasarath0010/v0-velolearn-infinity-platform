@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { parseStudyPackOutput } from "../lib/ai/contracts";
 import { resolveStudyPackSourceIntelligence } from "../lib/ai/source-intelligence";
+import { createPageAwarePdfSource } from "../lib/neural-engine/pdf-source";
 
 const source = "Photosynthesis is the process by which green plants make food using sunlight. Chlorophyll absorbs light energy.";
 
@@ -80,13 +81,11 @@ test.describe("Study Pack source intelligence", () => {
       questions: [],
       sourceEvidence: [{ targetType: "summary", targetIndex: 0, quote: "Key concept" }],
     });
-    const result = resolveStudyPackSourceIntelligence(repeatedSource, pack);
-    const refs = result.links[0].references;
-    expect(refs).toHaveLength(2);
-    expect(refs.map((ref) => repeatedSource.slice(ref.start, ref.end))).toEqual([
-      "Key concept",
-      "Key concept",
-    ]);
-    expect(result.limitation).toContain("not PDF page numbers");
+    const result = resolveStudyPackSourceIntelligence(pageAware.text, pack, pageAware.pageSpans);
+    const summary = result.links.find((link) => link.targetType === "summary");
+    const note = result.links.find((link) => link.targetType === "note");
+    expect(result.pageCount).toBe(2);
+    expect(summary?.references[0].pageNumbers).toEqual([1]);
+    expect(note?.references[0].pageNumbers).toEqual([2]);
   });
 });
