@@ -56,9 +56,9 @@ jobs:
           RETURNS uuid
           LANGUAGE sql
           STABLE
-          AS $
+          AS $$
             SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-          $;
+          $$;
 
           CREATE FUNCTION public.rls_auto_enable()
           RETURNS event_trigger
