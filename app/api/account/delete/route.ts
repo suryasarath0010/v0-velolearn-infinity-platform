@@ -60,10 +60,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Revoke refresh sessions before deleting the Auth user. Deleting a user
+  // alone does not immediately invalidate already-issued access JWTs.
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+  if (signOutError) {
+    return json(
+      { error: "We couldn't securely sign out your active sessions. Please try again." },
+      503,
+    );
+  }
+
   const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);
   if (deleteError) {
-    return json({ error: "We couldn't delete your account. Please try again." }, 500);
+    return json(
+      { error: "We couldn't finish deleting your account. Please sign in again and retry." },
+      500,
+    );
   }
-  await supabase.auth.signOut().catch(() => undefined);
   return json({ ok: true }, 200);
 }
