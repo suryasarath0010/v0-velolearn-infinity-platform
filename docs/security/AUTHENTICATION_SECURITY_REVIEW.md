@@ -61,7 +61,17 @@ The security branch includes:
 - `tests/oauth-units.spec.ts` and `tests/redirect.spec.ts`: focused redirect/provider validation.
 - `tests/session-revocation.spec.ts`: honest password-change messaging when other-session revocation succeeds or cannot be confirmed.
 
-GitHub Actions run `49282279968` completed successfully for TypeScript, focused AI/auth lint, and browser end-to-end tests. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured.
+GitHub Actions run `49286875719` completed successfully for TypeScript, focused AI/auth lint, and browser end-to-end tests on commit `0d6695b`. These tests use a fake/unreachable Supabase endpoint; they do not prove that real OAuth providers, email delivery, or live session revocation are correctly configured. The subsequent migration/documentation commits are undergoing their own CI run.
+
+**Staging rate-limit dependency:** The repository contains
+`supabase/migrations/20261213120000_security_rate_limits.sql`, which creates
+`consume_security_rate_limit` and its backing table. The staging migration
+history currently contains only the disposable RLS probe/cleanup entries; the
+rate-limit migration has not been applied there. The application deliberately
+fails closed when the shared rate-limit RPC is unavailable, so rate-limited
+Neural Engine and account-deletion paths will return a temporary-unavailable
+response until the migration is applied and verified in staging. This is a
+staging readiness item, not a reason to weaken the fail-closed behavior.
 
 ## Follow-up items before enabling real accounts
 
