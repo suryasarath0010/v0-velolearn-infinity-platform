@@ -112,7 +112,7 @@ test.describe("benchmark dataset governance and workflow", () => {
       "2026-12-14T12:00:00Z",
     );
     expect(result.success).toBe(false);
-    expect(result.errors.join(" ")).toContain("only datasets in review can be frozen");
+    expect(result.errors.join(" ")).toContain("every test case must be adjudicated");
   });
 
   test("accepts a frozen test set only after adjudication and privacy review", () => {
