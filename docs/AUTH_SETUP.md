@@ -1,7 +1,9 @@
 # Setting up accounts (Supabase)
 
 > **A parent or guardian should own the Supabase account** (you are under 18)
-> and agree to its terms. Claude cannot do these steps or accept agreements.
+> and review/accept its terms. An adult should also own or supervise any
+> external developer accounts and OAuth credentials where required. An AI
+> coding assistant cannot accept agreements or safely handle private credentials.
 > The free plan is enough to start. Free projects pause after about a week
 > without activity. Do not upgrade to a paid plan without discussing it first.
 
@@ -73,7 +75,7 @@ Codespaces address. If the return address isn't on this list Supabase silently
 sends people to the Site URL instead, and sign-in looks broken.
 
 ### Google
-1. Open Google Cloud Console (console.cloud.google.com), create or pick a project.
+1. Have the adult/guardian account owner open Google Cloud Console and create or pick a project.
 2. **Google Auth Platform**: set up **Branding** (app name, support email),
    **Audience** (External), and **Data Access** (keep `openid`, email, profile;
    do not add sensitive scopes).
@@ -87,7 +89,7 @@ sends people to the Site URL instead, and sign-in looks broken.
   Publishing it later may need Google's review. Remove `localhost` origins before launch.
 
 ### GitHub
-1. github.com → profile picture → **Settings → Developer settings → OAuth Apps → New OAuth App**.
+1. Have the adult/guardian account owner open GitHub → profile picture → **Settings → Developer settings → OAuth Apps → New OAuth App**.
 2. Application name: VeloLearn. **Homepage URL**: your live site.
    **Authorization callback URL**: the Supabase callback URL above.
    Leave "Enable Device Flow" unchecked. **Register application**.
