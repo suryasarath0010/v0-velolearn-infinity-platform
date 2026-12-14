@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
+  AiProviderRequestError,
   AiRequestAbortedError,
+  AiRequestTimeoutError,
   generateStudyPackWithProvider,
   type AiProvider,
 } from "../lib/ai/provider";
@@ -12,6 +14,11 @@ const validOutput = {
   questions: ["What is a cell?"],
 };
 
+const request = (signal = new AbortController().signal) => ({
+  documentText: "Synthetic biology lesson.",
+  signal,
+});
+
 test.describe("provider-neutral AI orchestration boundary", () => {
   test("validates output returned by an adapter", async () => {
     const provider: AiProvider = {
@@ -20,10 +27,7 @@ test.describe("provider-neutral AI orchestration boundary", () => {
     };
 
     await expect(
-      generateStudyPackWithProvider(provider, {
-        documentText: "Synthetic biology lesson.",
-        signal: new AbortController().signal,
-      }),
+      generateStudyPackWithProvider(provider, request()),
     ).resolves.toEqual(validOutput);
   });
 
@@ -34,10 +38,7 @@ test.describe("provider-neutral AI orchestration boundary", () => {
     };
 
     await expect(
-      generateStudyPackWithProvider(provider, {
-        documentText: "Synthetic biology lesson.",
-        signal: new AbortController().signal,
-      }),
+      generateStudyPackWithProvider(provider, request()),
     ).rejects.toThrow();
   });
 
@@ -54,29 +55,74 @@ test.describe("provider-neutral AI orchestration boundary", () => {
     };
 
     await expect(
-      generateStudyPackWithProvider(provider, {
-        documentText: "Synthetic biology lesson.",
-        signal: controller.signal,
-      }),
+      generateStudyPackWithProvider(provider, request(controller.signal)),
     ).rejects.toBeInstanceOf(AiRequestAbortedError);
     expect(called).toBe(false);
   });
 
-  test("discards output if cancellation occurs while the adapter runs", async () => {
+  test("passes cancellation to the adapter and discards late output", async () => {
     const controller = new AbortController();
+    let adapterSignal: AbortSignal | undefined;
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async ({ signal }) => {
+        adapterSignal = signal;
+        return new Promise((resolve) => {
+          controller.signal.addEventListener("abort", () => resolve(validOutput), {
+            once: true,
+          });
+        });
+      },
+    };
+
+    const pending = generateStudyPackWithProvider(
+      provider,
+      request(controller.signal),
+    );
+    controller.abort();
+
+    await expect(pending).rejects.toBeInstanceOf(AiRequestAbortedError);
+    expect(adapterSignal?.aborted).toBe(true);
+  });
+
+  test("enforces the timeout even when an adapter ignores its signal", async () => {
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async () => new Promise(() => undefined),
+    };
+
+    await expect(
+      generateStudyPackWithProvider(provider, request(), { timeoutMs: 10 }),
+    ).rejects.toBeInstanceOf(AiRequestTimeoutError);
+  });
+
+  test("sanitizes provider errors instead of exposing their raw messages", async () => {
     const provider: AiProvider = {
       id: "test-provider",
       generateStudyPack: async () => {
-        controller.abort();
-        return validOutput;
+        throw new Error("private request payload and provider account detail");
       },
     };
 
     await expect(
-      generateStudyPackWithProvider(provider, {
-        documentText: "Synthetic biology lesson.",
-        signal: controller.signal,
-      }),
-    ).rejects.toBeInstanceOf(AiRequestAbortedError);
+      generateStudyPackWithProvider(provider, request()),
+    ).rejects.toMatchObject({
+      name: "AiProviderRequestError",
+      message: "The AI provider could not complete this request.",
+    });
+  });
+
+  test("rejects invalid timeout settings", async () => {
+    const provider: AiProvider = {
+      id: "test-provider",
+      generateStudyPack: async () => validOutput,
+    };
+
+    await expect(
+      generateStudyPackWithProvider(provider, request(), { timeoutMs: 0 }),
+    ).rejects.toThrow(RangeError);
+    await expect(
+      generateStudyPackWithProvider(provider, request(), { timeoutMs: 120_001 }),
+    ).rejects.toThrow(RangeError);
   });
 });
