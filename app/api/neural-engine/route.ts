@@ -202,13 +202,13 @@ export async function POST(request: Request) {
             );
             return;
           }
-          const extracted = await extractText(pdf, { mergePages: true });
+          const extracted = await extractText(pdf);
           totalPages = extracted.totalPages;
-          text = (
-            Array.isArray(extracted.text)
-              ? extracted.text.join("\n")
-              : extracted.text
-          ).trim();
+          const pageAwareSource = createPageAwarePdfSource(
+            Array.isArray(extracted.text) ? extracted.text : [extracted.text],
+          );
+          text = pageAwareSource.text;
+          pageSpans = pageAwareSource.pageSpans;
 
           const meta = await getMeta(pdf).catch(() => null);
           const infoTitle = (meta?.info as { Title?: unknown } | undefined)
