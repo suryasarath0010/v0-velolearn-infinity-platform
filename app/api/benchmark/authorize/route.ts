@@ -22,34 +22,63 @@ function response(body: Record<string, unknown>, status: number) {
 }
 
 export async function POST(request: Request) {
-  // This is a read-only authorization check, but still reject cross-origin
-  // browser submissions. Non-browser callers without Origin are not trusted
-  // for identity; Supabase Auth remains mandatory in the service.
+  // This endpoint is browser-session authenticated; require a same-origin
+  // Origin header to prevent cross-site form submissions.
   const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).origin !== new URL(request.url).origin) {
-        return response({ error: "Forbidden." }, 403);
-      }
-    } catch {
+  if (!origin) return response({ error: "Forbidden." }, 403);
+  try {
+    if (new URL(origin).origin !== new URL(request.url).origin) {
       return response({ error: "Forbidden." }, 403);
+    }
+  } catch {
+    return response({ error: "Forbidden." }, 403);
+  }
+
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    if (!/^\\d+$/.test(declaredLength)) {
+      return response({ error: "Invalid request." }, 400);
+    }
+    if (Number(declaredLength) > 4096) {
+      return response({ error: "Request too large." }, 413);
     }
   }
 
-  let raw: string;
+  // Enforce the body ceiling while streaming; do not buffer an unbounded body
+  // with request.text() before checking its length.
+  const reader = request.body?.getReader();
+  if (!reader) return response({ error: "Invalid request." }, 400);
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
-    raw = await request.text();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 4096) {
+        await reader.cancel();
+        return response({ error: "Request too large." }, 413);
+      }
+      chunks.push(value);
+    }
   } catch {
     return response({ error: "Invalid request." }, 400);
   }
-  if (raw.length > 4096) return response({ error: "Request too large." }, 413);
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
 
   let json: unknown;
   try {
-    json = JSON.parse(raw);
+    json = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
   } catch {
     return response({ error: "Invalid request." }, 400);
   }
+
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) return response({ error: "Invalid request." }, 400);
 
