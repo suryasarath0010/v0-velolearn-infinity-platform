@@ -90,14 +90,15 @@ test.describe("provider-neutral Study Pack contracts", () => {
   });
 
   test("accepts output at the aggregate character limit", () => {
-    const remaining = MAX_STUDY_PACK_OUTPUT_CHARS - 1;
     const pack = parseStudyPackOutput({
       summary: "s".repeat(8_000),
-      notes: ["n".repeat(2_000), "n".repeat(2_000), "n".repeat(2_000), "n".repeat(2_000)],
-      questions: ["q".repeat(1_000)],
+      notes: Array.from({ length: 21 }, () => "n".repeat(2_000)),
+      questions: [],
     });
-    expect(pack.summary.length).toBe(8_000);
-    expect(pack.notes.join("").length + pack.questions.join("").length).toBe(9_000);
-    expect(remaining).toBe(49_999);
+    const totalChars =
+      pack.summary.length +
+      pack.notes.reduce((total, note) => total + note.length, 0) +
+      pack.questions.reduce((total, question) => total + question.length, 0);
+    expect(totalChars).toBe(MAX_STUDY_PACK_OUTPUT_CHARS);
   });
 });
