@@ -49,6 +49,19 @@ All checks below were performed against the staging project:
 
 **Result:** the default execute grant is removed, and automatic RLS enablement was verified in staging. No application tables, user records, or storage buckets were added.
 
+## Durable migration
+
+The equivalent idempotent privilege revocation is now recorded in
+`supabase/migrations/20261214130000_revoke_rls_auto_enable_execute.sql`.
+It revokes execution from `PUBLIC` and, when present, the Supabase API roles
+`anon`, `authenticated`, and `service_role`. It safely does nothing if the
+function is absent.
+
+The migration has been committed to the security branch, but it has **not**
+been applied to any database by this change. The staging project already has
+the manual remediation described above. Applying the migration to other
+environments, especially production, remains a separate reviewed operation.
+
 ## Scope and remaining limitations
 
 - This was a staging-only change. No production database or production configuration was touched.
