@@ -153,6 +153,22 @@ begin
   if (select count(*) from private.benchmark_role_audit where operation in ('grant', 'revoke')) <> 2 then
     raise exception 'audit event operation mismatch';
   end if;
+
+  delete from auth.users
+  where id in (
+    'b1000000-0000-4000-8000-000000000001',
+    'b1000000-0000-4000-8000-000000000002'
+  );
+
+  if (select count(*) from private.benchmark_role_audit) <> 2
+    or exists (
+      select 1 from private.benchmark_role_audit
+      where actor_id is not null or target_user_id is not null
+    )
+  then
+    raise exception 'account deletion must preserve audit events while anonymizing user identities';
+  end if;
+
   begin
     update private.benchmark_role_audit set reason_code = 'correction';
     raise exception 'audit update unexpectedly succeeded';
