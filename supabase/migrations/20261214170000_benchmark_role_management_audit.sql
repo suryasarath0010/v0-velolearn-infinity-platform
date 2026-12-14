@@ -68,12 +68,14 @@ begin
   if p_actor_id is null
     or p_target_user_id is null
     or p_actor_id = p_target_user_id
+    or p_role is null
     or p_role not in ('reviewer', 'adjudicator', 'privacy_reviewer')
     or p_dataset_id is null
     or p_dataset_id !~ '^[a-z][a-z0-9-]{2,79}$'
     or p_reason is null
     or char_length(btrim(p_reason)) < 10
     or char_length(p_reason) > 500
+    or p_operation is null
     or p_operation not in ('grant', 'revoke')
   then
     raise exception using errcode = '22023', message = 'invalid benchmark role management request';
@@ -130,7 +132,7 @@ begin
     p_actor_id, p_target_user_id, v_assignment_id, p_operation, p_role,
     p_dataset_id, btrim(p_reason)
   )
-  returning private.benchmark_role_audit.occurred_at into v_occurred_at;
+  returning occurred_at into v_occurred_at;
 
   return query select v_assignment_id, p_operation, v_occurred_at;
 end;
