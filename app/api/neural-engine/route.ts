@@ -18,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requiresAuthenticatedAiAccess } from "@/lib/neural-engine/access";
 import { MAX_STUDY_PACK_INPUT_CHARS } from "@/lib/ai/contracts";
 import { resolveStudyPackSourceIntelligence } from "@/lib/ai/source-intelligence";
+import { evaluateClaimGrounding } from "@/lib/ai/claim-grounding";
 import { createPageAwarePdfSource, type PdfPageSpan } from "@/lib/neural-engine/pdf-source";
 import { getPlanEntitlements, type VeloLearnPlanId } from "@/lib/entitlements/catalog";
 import { calculateAiCharacterUnits } from "@/lib/entitlements/policy";
@@ -309,7 +310,8 @@ export async function POST(request: Request) {
             pack.summary.length +
             pack.notes.reduce((total, note) => total + note.length, 0) +
             pack.questions.reduce((total, question) => total + question.length, 0) +
-            (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0);
+            (pack.sourceEvidence ?? []).reduce((total, item) => total + item.quote.length, 0) +
+            (pack.claimEvidence ?? []).reduce((total, item) => total + item.claimText.length + item.quote.length, 0);
           const actualUsageUnits = calculateAiCharacterUnits(
             text.length,
             outputCharacters,
@@ -337,6 +339,7 @@ export async function POST(request: Request) {
           send("stage", { stage: 4, status: "complete" });
           send("stage", { stage: 5, status: "complete" });
           const sourceIntelligence = resolveStudyPackSourceIntelligence(text, pack, pageSpans);
+          const claimGrounding = evaluateClaimGrounding(text, pack, pageSpans);
           send("complete", {
             title: pack.title || metaTitle || file.name.replace(/\.pdf$/i, ""),
             extraction,
@@ -344,6 +347,7 @@ export async function POST(request: Request) {
             notes: pack.notes,
             questions: pack.questions,
             sourceIntelligence,
+            claimGrounding,
           });
         } catch (error) {
           const warning =
