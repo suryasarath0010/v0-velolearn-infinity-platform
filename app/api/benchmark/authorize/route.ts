@@ -53,7 +53,12 @@ export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) return response({ error: "Invalid request." }, 400);
 
-  const result = await authorizeCurrentBenchmarkUser(parsed.data);
+  let result: Awaited<ReturnType<typeof authorizeCurrentBenchmarkUser>>;
+  try {
+    result = await authorizeCurrentBenchmarkUser(parsed.data);
+  } catch {
+    return response({ error: "Benchmark reviewer access is not configured." }, 503);
+  }
   if (result.status === "unauthenticated") {
     return response({ error: "Authentication required." }, 401);
   }
