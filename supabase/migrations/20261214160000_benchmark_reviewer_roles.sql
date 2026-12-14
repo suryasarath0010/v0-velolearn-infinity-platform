@@ -1,6 +1,6 @@
 -- Private reviewer role assignments and a narrow, server-only lookup RPC.
--- No assignment-management API is provided: rows are provisioned only through
--- trusted database administration until a separately reviewed writer exists.
+-- Role assignments are read through a service-only RPC. The separately reviewed
+-- authenticated-user grant/revoke RPC is defined in a later migration.
 
 create schema if not exists private;
 
