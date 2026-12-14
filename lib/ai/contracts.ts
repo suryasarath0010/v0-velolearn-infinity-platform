@@ -1,6 +1,16 @@
 import { z } from "zod";
 
 /**
+ * Provider-neutral input contract for the first VeloLearn AI learning task.
+ * Keep document size bounded before any provider adapter receives the text.
+ */
+export const studyPackInputSchema = z
+  .object({
+    documentText: z.string().trim().min(1).max(100_000),
+  })
+  .strict();
+
+/**
  * Provider-neutral contract for the first VeloLearn AI learning task.
  *
  * This schema validates model output at the application boundary. It does not
@@ -16,7 +26,13 @@ export const studyPackSchema = z
   })
   .strict();
 
+export type StudyPackInputContract = z.infer<typeof studyPackInputSchema>;
 export type StudyPackContract = z.infer<typeof studyPackSchema>;
+
+/** Parse and bound untrusted input before it reaches a provider adapter. */
+export function parseStudyPackInput(input: unknown): StudyPackInputContract {
+  return studyPackInputSchema.parse(input);
+}
 
 /**
  * Parse untrusted structured output from a future provider adapter.
