@@ -1,13 +1,20 @@
-import { parseStudyPackOutput, type StudyPackContract } from "@/lib/ai/contracts";
+import {
+  parseStudyPackInput,
+  parseStudyPackOutput,
+  type StudyPackContract,
+} from "@/lib/ai/contracts";
 
-/**
- * The minimal capability VeloLearn requires from an AI adapter.
- *
- * Implementations must keep credentials server-side and return untrusted
- * structured data. The application validates that data before using it.
- */
+/** Maximum time a provider adapter may spend on one Study Pack request. */
+export const DEFAULT_AI_PROVIDER_TIMEOUT_MS = 30_000;
+export const MAX_AI_PROVIDER_TIMEOUT_MS = 120_000;
+
 export interface AiProvider {
+  /** Stable, non-secret identifier. Never put credentials in this value. */
   readonly id: string;
+  /**
+   * Implementations must keep credentials server-side, respect the AbortSignal,
+   * and return untrusted structured data for application-level validation.
+   */
   generateStudyPack(input: {
     documentText: string;
     signal: AbortSignal;
@@ -21,26 +28,104 @@ export class AiRequestAbortedError extends Error {
   }
 }
 
+export class AiRequestTimeoutError extends Error {
+  constructor() {
+    super("The AI provider request timed out.");
+    this.name = "AiRequestTimeoutError";
+  }
+}
+
+export class AiProviderRequestError extends Error {
+  constructor() {
+    // Do not surface raw provider errors; they can contain request or account data.
+    super("The AI provider could not complete this request.");
+    this.name = "AiProviderRequestError";
+  }
+}
+
+export interface AiExecutionOptions {
+  /** Testable/configurable within the hard maximum; defaults to 30 seconds. */
+  timeoutMs?: number;
+}
+
 /**
  * Shared orchestration boundary for Study Pack generation.
- * Provider-specific adapters plug in here; provider output is never trusted
- * until it passes the shared Study Pack schema.
+ *
+ * It bounds input size, enforces a deadline even when an adapter fails to
+ * observe cancellation, passes cancellation through to the adapter, sanitizes
+ * provider failures, and validates all returned data.
  */
 export async function generateStudyPackWithProvider(
   provider: AiProvider,
   input: { documentText: string; signal: AbortSignal },
+  options: AiExecutionOptions = {},
 ): Promise<StudyPackContract> {
   if (input.signal.aborted) {
     throw new AiRequestAbortedError();
   }
 
-  const untrustedOutput = await provider.generateStudyPack(input);
-
-  if (input.signal.aborted) {
-    throw new AiRequestAbortedError();
+  const { documentText } = parseStudyPackInput({
+    documentText: input.documentText,
+  });
+  const timeoutMs = options.timeoutMs ?? DEFAULT_AI_PROVIDER_TIMEOUT_MS;
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1 ||
+    timeoutMs > MAX_AI_PROVIDER_TIMEOUT_MS
+  ) {
+    throw new RangeError(
+      `timeoutMs must be an integer between 1 and ${MAX_AI_PROVIDER_TIMEOUT_MS}.`,
+    );
   }
 
-  // Zod validation rejects malformed output and unknown provider-specific keys.
-  return parseStudyPackOutput(untrustedOutput);
-}
+  const controller = new AbortController();
+  let timedOut = false;
+  const abortFromCaller = () => controller.abort();
+  input.signal.addEventListener("abort", abortFromCaller, { once: true });
+  // Close the race between the initial check and listener registration.
+  if (input.signal.aborted) controller.abort();
 
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  let rejectOnAbort: (() => void) | undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    rejectOnAbort = () => reject(new AiRequestAbortedError());
+    controller.signal.addEventListener("abort", rejectOnAbort, { once: true });
+  });
+
+  try {
+    const providerOutput = await Promise.race([
+      Promise.resolve().then(() =>
+        provider.generateStudyPack({
+          documentText,
+          signal: controller.signal,
+        }),
+      ),
+      aborted,
+    ]);
+
+    if (input.signal.aborted) throw new AiRequestAbortedError();
+    if (timedOut) throw new AiRequestTimeoutError();
+
+    return parseStudyPackOutput(providerOutput);
+  } catch (error) {
+    if (input.signal.aborted) throw new AiRequestAbortedError();
+    if (timedOut) throw new AiRequestTimeoutError();
+    if (
+      error instanceof AiRequestAbortedError ||
+      error instanceof AiRequestTimeoutError
+    ) {
+      throw error;
+    }
+    throw new AiProviderRequestError();
+  } finally {
+    clearTimeout(timeout);
+    input.signal.removeEventListener("abort", abortFromCaller);
+    if (rejectOnAbort) {
+      controller.signal.removeEventListener("abort", rejectOnAbort);
+    }
+  }
+}
