@@ -24,6 +24,12 @@ test.describe("auth switched on, service unreachable", () => {
     await expect(page).toHaveURL(/\/login\?next=%2Faccount/);
   });
 
+  test("monthly usage API requires sign-in", async ({ request }) => {
+    const res = await request.get("/api/entitlements/usage");
+    expect(res.status()).toBe(401);
+    expect(res.headers()["cache-control"]).toContain("no-store");
+  });
+
   test("PDF API requires sign-in", async ({ request }) => {
     const res = await request.post("/api/neural-engine", {
       multipart: {
