@@ -22,7 +22,7 @@ The held-out test split is restricted to dataset administrators to reduce
 reviewer contamination. This is a conservative first policy and may later
 need a separate evaluator role with controlled access.
 
-## Implemented server boundary (role store intentionally absent)
+## Implemented server boundary
 
 - `lib/ai/benchmark-access-service.ts` authenticates each caller with
   `auth.getUser()`, then uses a server-only service-role client to call the
@@ -40,7 +40,7 @@ need a separate evaluator role with controlled access.
   malformed or oversized results remain unavailable/denied. No assignment
   rows are seeded by the migration.
 
-The future RPC contract is deliberately narrow: accept only
+The RPC contract is deliberately narrow: accept only
 `p_user_id uuid` and `p_dataset_id text`, and return at most 100 rows with
 exactly `user_id`, `role`, `dataset_id`, `granted_by`, `granted_at`,
 and `revoked_at`. The server derives `p_user_id` from `auth.getUser()`;
@@ -51,7 +51,8 @@ account data.
   `datasetId` and `action`; unknown fields are rejected. It returns 401 for
   missing authentication, 403 for a valid but unauthorized assignment, and
   503 when the trusted store or its RPC is unavailable. Responses are
-  no-store. A supplied Origin must match the request origin.
+  no-store. A same-origin `Origin` header is required; absent or cross-origin
+  values are rejected. Request bodies are streamed with a 4 KB ceiling.
 - `parseBenchmarkRoleStoreRows` accepts only the exact, bounded snake_case
   row shape expected from the trusted RPC; malformed, extra-field, oversized,
   or non-array results fail closed.
@@ -97,10 +98,10 @@ queries over security-definer functions when possible.
 
 ## Not implemented yet
 
-- The private reviewer-role table and read-only lookup RPC exist; no audit table or assignment-management API exists.
+- No audit table or assignment-management API exists.
 - The migration has been committed but has not been applied to any hosted Supabase project.
 - No reviewer data routes, UI, invitations, or account assignments exist; the authorization-check endpoint is not a data API.
-- The policy module remains pure; the server service authenticates and calls the intentionally missing role-store RPC.
+- The policy module remains pure; the server service authenticates and calls the private role-store RPC.
 - No real reviewer assignments or learner data are present. New assignments require trusted database-owner provisioning until a separately reviewed management workflow exists.
 
 The migration and disposable-PostgreSQL SQL test are committed. The CI job
