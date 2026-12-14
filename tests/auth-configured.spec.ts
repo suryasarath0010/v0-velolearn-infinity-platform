@@ -60,11 +60,11 @@ test.describe("auth switched on, service unreachable", () => {
     expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
   });
 
-  test("only configured social providers are offered", async ({ page }) => {
+  test("all three configured social providers are offered", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with Apple" })).toHaveCount(0);
+    for (const provider of ["Google", "GitHub", "Apple"]) {
+      await expect(page.getByRole("button", { name: `Continue with ${provider}` })).toBeVisible();
+    }
     await expect(page.getByTestId("auth-not-configured")).toHaveCount(0);
   });
 
