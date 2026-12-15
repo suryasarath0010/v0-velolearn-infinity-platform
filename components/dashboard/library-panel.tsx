@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { BookOpen, ChevronDown, FileText, Trash2 } from "lucide-react";
 import {
   learningLibraryKey,
@@ -10,6 +10,19 @@ import {
   type LearningLibraryItem,
 } from "@/lib/learning-library";
 import { learningActivityKey, recordLearningActivity } from "@/lib/learning-activity";
+
+type ReadingSession = { itemId: string; startedAt: number | null; elapsedMs: number; running: boolean };
+
+function formatDuration(milliseconds: number): string {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0
+    ? [hours, String(minutes).padStart(2, "0"), String(seconds).padStart(2, "0")].join(":")
+    : [minutes, String(seconds).padStart(2, "0")].join(":");
+}
+
 
 export function LibraryPanel({ userId }: { userId?: string | null }) {
   const storageKey = learningLibraryKey(userId);
@@ -21,6 +34,51 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
   const parsedItems = JSON.parse(items) as LearningLibraryItem[];
   const [openId, setOpenId] = useState<string | null>(null);
   const [storageError, setStorageError] = useState("");
+  const [session, setSession] = useState<ReadingSession | null>(null);
+  const [clockNow, setClockNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (!session?.running) return;
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [session?.running, session?.startedAt]);
+
+  function elapsedFor(current: ReadingSession): number {
+    return current.elapsedMs + (current.running && current.startedAt !== null
+      ? Math.max(0, clockNow - current.startedAt)
+      : 0);
+  }
+
+  function startSession(itemId: string) {
+    const now = Date.now();
+    setClockNow(now);
+    setSession({ itemId, startedAt: now, elapsedMs: 0, running: true });
+  }
+
+  function pauseSession() {
+    if (!session?.running || session.startedAt === null) return;
+    const now = Date.now();
+    setClockNow(now);
+    setSession({ ...session, startedAt: null, elapsedMs: session.elapsedMs + Math.max(0, now - session.startedAt), running: false });
+  }
+
+  function resumeSession() {
+    if (!session || session.running) return;
+    const now = Date.now();
+    setClockNow(now);
+    setSession({ ...session, startedAt: now, running: true });
+  }
+
+  function finishSession() {
+    if (!session) return;
+    const elapsedMs = elapsedFor(session);
+    const durationSeconds = Math.min(28800, Math.floor(elapsedMs / 1000));
+    if (durationSeconds > 0) {
+      recordLearningActivity(learningActivityKey(userId), "reading_session_completed", Date.now(), durationSeconds);
+    }
+    setSession(null);
+  }
+
 
   function remove(id: string) {
     const removed = removeLearningLibraryItem(storageKey, id);
@@ -99,7 +157,37 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
                   />
                 </div>
                 {open && (
-                  <div className="border-t border-white/8 px-4 py-4">
+                  <div className="border-t border-white/8 px-4 py-4 space-y-4">
+                    <section className="rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4" aria-label="Reading session">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-white">Reading session</p>
+                          <p className="mt-1 text-xs text-white/45">Track focused reading time for this preview. Only completed duration and date are saved.</p>
+                        </div>
+                        <p className="font-mono text-xl tabular-nums text-cyan-200" aria-live="off">
+                          {session?.itemId === item.id ? formatDuration(elapsedFor(session)) : "00:00"}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {!session ? (
+                          <button type="button" onClick={() => startSession(item.id)} className="rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">
+                            Start reading
+                          </button>
+                        ) : session.itemId !== item.id ? (
+                          <p className="text-xs text-amber-200">A session is already {session.running ? "running" : "paused"} on another source. Finish or discard it there first.</p>
+                        ) : (
+                          <>
+                            {session.running ? (
+                              <button type="button" onClick={pauseSession} className="rounded-full border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/10">Pause</button>
+                            ) : (
+                              <button type="button" onClick={resumeSession} className="rounded-full bg-cyan-300 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-200">Resume</button>
+                            )}
+                            <button type="button" onClick={finishSession} className="rounded-full border border-emerald-300/30 px-4 py-2 text-sm text-emerald-200 hover:bg-emerald-300/10">Finish session</button>
+                            <button type="button" onClick={() => setSession(null)} className="rounded-full px-3 py-2 text-sm text-white/45 hover:text-white">Discard</button>
+                          </>
+                        )}
+                      </div>
+                    </section>
                     <p className="text-xs font-medium text-white/40">
                       Extracted text preview{item.truncated ? " (first part)" : ""}
                     </p>
