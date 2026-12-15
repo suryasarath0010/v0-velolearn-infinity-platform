@@ -6,6 +6,7 @@ import {
   learningLibraryKey,
   readLearningLibrary,
   removeLearningLibraryItem,
+  saveLearningLibraryItem,
   subscribeToLearningLibrary,
   type LearningLibraryItem,
 } from "@/lib/learning-library";
@@ -81,6 +82,24 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
     setSession(null);
   }
 
+
+  function updateLibraryItem(item: LearningLibraryItem, patch: Partial<LearningLibraryItem>) {
+    const saved = saveLearningLibraryItem(storageKey, { ...item, ...patch });
+    setStorageError(saved ? "" : "This browser couldn't save your reading changes. Check its storage settings and try again.");
+    return saved;
+  }
+
+  function goToPage(item: LearningLibraryItem, pageNumber: number) {
+    if (pageNumber < 1 || pageNumber > item.pages) return;
+    updateLibraryItem(item, { currentPage: pageNumber });
+  }
+
+  function savePageNote(item: LearningLibraryItem, pageNumber: number, note: string) {
+    const existing = item.pageNotes ?? [];
+    const next = existing.filter((entry) => entry.pageNumber !== pageNumber);
+    if (note.trim()) next.push({ pageNumber, note: note.slice(0, 4_000) });
+    updateLibraryItem(item, { pageNotes: next });
+  }
 
   function remove(id: string) {
     const removed = removeLearningLibraryItem(storageKey, id);
@@ -190,12 +209,53 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
                         )}
                       </div>
                     </section>
-                    <p className="text-xs font-medium text-white/40">
-                      Extracted text preview{item.truncated ? " (first part)" : ""}
-                    </p>
-                    <p className="mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/8 bg-black/30 p-3 text-xs leading-5 text-white/65">
-                      {item.preview}
-                    </p>
+                    {item.pageTexts && item.pageTexts.length > 0 ? (() => {
+                      const currentPage = Math.min(item.pages, Math.max(1, item.currentPage ?? 1));
+                      const pageText = item.pageTexts?.find((page) => page.pageNumber === currentPage);
+                      const note = item.pageNotes?.find((entry) => entry.pageNumber === currentPage)?.note ?? "";
+                      return (
+                        <section aria-label="PDF page reader" className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <p className="text-sm font-semibold text-white">Page {currentPage} of {item.pages}</p>
+                              <p className="text-xs text-white/40">Original PDF page numbers</p>
+                            </div>
+                            <div className="flex gap-2">
+                              <button type="button" onClick={() => goToPage(item, currentPage - 1)} disabled={currentPage <= 1} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-30">Previous</button>
+                              <button type="button" onClick={() => goToPage(item, currentPage + 1)} disabled={currentPage >= item.pages} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 disabled:opacity-30">Next</button>
+                            </div>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Reading position" aria-valuemin={1} aria-valuemax={item.pages} aria-valuenow={currentPage}>
+                            <div className="h-full rounded-full bg-cyan-300" style={{ width: `${(currentPage / item.pages) * 100}%` }} />
+                          </div>
+                          <p className="max-h-80 min-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/8 bg-black/30 p-4 text-sm leading-6 text-white/75">
+                            {pageText?.text || "No selectable text was extracted from this page."}
+                          </p>
+                          {pageText?.truncated && (
+                            <p className="text-xs text-amber-200">This page's extracted text was shortened to fit local storage limits.</p>
+                          )}
+                          <div className="space-y-2 rounded-xl border border-violet-300/15 bg-violet-300/[0.04] p-3">
+                            <label htmlFor={`page-note-${item.id}-${currentPage}`} className="text-sm font-semibold text-white">Notes for page {currentPage}</label>
+                            <textarea
+                              id={`page-note-${item.id}-${currentPage}`}
+                              value={note}
+                              maxLength={4_000}
+                              rows={3}
+                              onChange={(event) => savePageNote(item, currentPage, event.target.value)}
+                              placeholder="Write a note about this page…"
+                              className="w-full resize-y rounded-lg border border-white/10 bg-black/30 p-3 text-sm leading-5 text-white placeholder:text-white/30 focus:border-cyan-300/40 focus:outline-none focus:ring-2 focus:ring-cyan-300/20"
+                            />
+                            <p className="text-xs text-white/40">Notes and reading position are saved in this browser only.</p>
+                          </div>
+                        </section>
+                      );
+                    })() : (
+                      <section className="space-y-2">
+                        <p className="text-xs font-medium text-white/40">Extracted text preview{item.truncated ? " (first part)" : ""}</p>
+                        <p className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/8 bg-black/30 p-3 text-xs leading-5 text-white/65">{item.preview}</p>
+                        <p className="text-xs text-amber-200">This older library item doesn't contain page-by-page text. New PDFs will include the page reader.</p>
+                      </section>
+                    )}
                   </div>
                 )}
               </article>
