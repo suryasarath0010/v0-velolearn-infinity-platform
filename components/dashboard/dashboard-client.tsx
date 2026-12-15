@@ -238,7 +238,7 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
             <section aria-labelledby="start-heading">
               <div className="mb-4">
                 <h2 id="start-heading" className="text-lg font-semibold text-white">Choose a starting point</h2>
-                <p className="mt-1 text-sm text-white/45">A couple of ways to begin learning with what's available today.</p>
+                <p className="mt-1 text-sm text-white/45">A couple of ways to begin learning with what&apos;s available today.</p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <button
@@ -300,7 +300,7 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                   VeloLearn is growing
                 </div>
                 <p className="mt-2 text-sm leading-6 text-white/50">
-                  We're building toward a learning space that can turn your materials and questions into deeper understanding.
+                  We&apos;re building toward a learning space that can turn your materials and questions into deeper understanding.
                 </p>
                 <button
                   type="button"
@@ -318,7 +318,7 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                   {bionic("What works today")}
                 </h2>
                 <p className="mt-1 text-sm text-white/45">
-                  A transparent view of what's available, what's a prototype and what's still being built.
+                  A transparent view of what&apos;s available, what&apos;s a prototype and what&apos;s still being built.
                 </p>
               </div>
               <ul className="grid gap-2 sm:grid-cols-2">
