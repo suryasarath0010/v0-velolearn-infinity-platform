@@ -67,6 +67,9 @@ export function SourcesPanel({ userId }: { userId?: string | null }) {
       words: result.extraction.words,
       preview: result.extraction.preview,
       truncated: result.extraction.truncated,
+      pageTexts: result.extraction.pageTexts,
+      currentPage: 1,
+      pageNotes: [],
     });
     if (saved) {
       recordLearningActivity(learningActivityKey(userId), "source_saved");
