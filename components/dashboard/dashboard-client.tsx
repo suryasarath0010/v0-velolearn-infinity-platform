@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Sidebar, SidebarContent, type AccountInfo, type NavView } from "@/components/dashboard/sidebar";
 import { chatStorageKey } from "@/lib/chat-storage";
 import { Header } from "@/components/dashboard/header";
@@ -18,6 +18,7 @@ import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import Link from "next/link";
 import type { StoredOnboardingProfile } from "@/lib/onboarding/profile";
 import { buildDashboardRecommendations } from "@/lib/dashboard/recommendations";
+import { learningActivityKey, parseLearningActivity, readLearningActivitySnapshot, recordLearningActivity, subscribeToLearningActivity } from "@/lib/learning-activity";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   ArrowUpRight,
@@ -114,6 +115,19 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
   const [menuOpen, setMenuOpen] = useState(false);
   const chatCount = useLocalChatCount(chatStorageKey(user?.id));
   const libraryCount = useLocalLibraryCount(learningLibraryKey(user?.id));
+  const activityKey = learningActivityKey(user?.id);
+  const activitySnapshot = useSyncExternalStore(
+    subscribeToLearningActivity,
+    () => readLearningActivitySnapshot(activityKey),
+    () => "[]",
+  );
+  const activityEvents = parseLearningActivity(activitySnapshot);
+
+  useEffect(() => {
+    if (activeView === "chat") {
+      recordLearningActivity(activityKey, "chat_workspace_opened");
+    }
+  }, [activeView, activityKey]);
 
   function changeView(view: NavView) {
     setActiveView(view);
@@ -262,7 +276,7 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                       {recommendation.action === "account" ? (
                         <Link href={user ? "/account" : "/signup?next=%2Fonboarding"} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/80 transition hover:border-cyan-300/40 hover:text-cyan-100">{recommendation.actionLabel}<ArrowUpRight className="h-3.5 w-3.5" /></Link>
                       ) : (
-                        <button type="button" onClick={() => changeView(recommendation.action)} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/80 transition hover:border-cyan-300/40 hover:text-cyan-100">{recommendation.actionLabel}<ArrowUpRight className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => { if (recommendation.action !== "account") changeView(recommendation.action); }} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/80 transition hover:border-cyan-300/40 hover:text-cyan-100">{recommendation.actionLabel}<ArrowUpRight className="h-3.5 w-3.5" /></button>
                       )}
                     </article>
                   ))}
@@ -315,19 +329,30 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                   <BookOpen className="h-4 w-4 text-cyan-300" />
                   Your activity
                 </div>
-                <p className="mt-3 text-sm leading-6 text-white/50" data-testid="activity-empty">
-                  {chatCount && chatCount > 0 || libraryCount && libraryCount > 0
-                    ? [
-                        chatCount && chatCount > 0
-                          ? `${chatCount} prototype chat${chatCount === 1 ? "" : "s"}`
-                          : null,
-                        libraryCount && libraryCount > 0
-                          ? `${libraryCount} saved source${libraryCount === 1 ? "" : "s"}`
-                          : null,
-                      ].filter(Boolean).join(" and ") + " stored only in this browser."
-                    : "Your learning activity will appear here as progress tracking is built. For now, prototype chats and saved PDF previews stay in this browser only."}
-                </p>
-                <p className="mt-4 text-xs text-white/30">No streaks or progress scores are invented.</p>
+                {activityEvents.length > 0 ? (
+                  <ol className="mt-3 space-y-3" aria-label="Recent learning activity">
+                    {activityEvents.slice(-5).reverse().map((event, index) => {
+                      const label = event.type === "source_saved"
+                        ? "Saved a PDF text preview"
+                        : event.type === "source_preview_opened"
+                          ? "Opened a saved PDF preview"
+                          : "Opened the prototype chat workspace";
+                      return (
+                        <li key={String(event.occurredAt) + "-" + event.type + "-" + index} className="flex items-start justify-between gap-3 text-sm">
+                          <span className="text-white/65">{label}</span>
+                          <time className="shrink-0 text-xs text-white/30" dateTime={new Date(event.occurredAt).toISOString()}>
+                            {new Date(event.occurredAt).toLocaleDateString()}
+                          </time>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : (
+                  <p className="mt-3 text-sm leading-6 text-white/50" data-testid="activity-empty">
+                    Your activity will appear here when you save or open a PDF preview, or visit the chat workspace.
+                  </p>
+                )}
+                <p className="mt-4 text-xs text-white/30">Stored only in this browser. We record actions and dates, never document text, filenames or chat messages. This is activity history, not a mastery score.</p>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
