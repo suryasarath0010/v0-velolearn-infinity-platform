@@ -9,6 +9,7 @@ import {
   subscribeToLearningLibrary,
   type LearningLibraryItem,
 } from "@/lib/learning-library";
+import { learningActivityKey, recordLearningActivity } from "@/lib/learning-activity";
 
 export function LibraryPanel({ userId }: { userId?: string | null }) {
   const storageKey = learningLibraryKey(userId);
@@ -72,7 +73,10 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"
-                    onClick={() => setOpenId(open ? null : item.id)}
+                    onClick={() => {
+                      setOpenId(open ? null : item.id);
+                      if (!open) recordLearningActivity(learningActivityKey(userId), "source_preview_opened");
+                    }}
                     aria-expanded={open}
                   >
                     <span className="block truncate text-sm font-semibold text-white">{item.title}</span>
