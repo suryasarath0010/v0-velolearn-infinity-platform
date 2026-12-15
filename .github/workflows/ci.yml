@@ -54,12 +54,14 @@ jobs:
           files="$(git ls-files \
             'lib/ai/*.ts' \
             'lib/neural-engine/ai.ts' \
+            'lib/neural-engine/extraction.ts' \
             'lib/neural-engine/access.ts' \
             'lib/auth/*.ts' \
             'lib/supabase/*.ts' \
             'lib/onboarding/*.ts' \
             'lib/dashboard/*.ts' \
             'lib/learning-activity.ts' \
+            'lib/learning-library.ts' \
             'app/auth/**/route.ts' \
             'app/api/account/delete/route.ts' \
             'app/api/benchmark/**/route.ts' \
@@ -69,6 +71,7 @@ jobs:
             'components/theme/*.tsx' \
             'components/dashboard/dashboard-client.tsx' \
             'components/dashboard/library-panel.tsx' \
+            'components/dashboard/sources-panel.tsx' \
             'app/dashboard/page.tsx' \
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
@@ -81,6 +84,8 @@ jobs:
             'tests/onboarding-profile.spec.ts' \
             'tests/dashboard-recommendations.spec.ts' \
             'tests/learning-activity.spec.ts' \
+            'tests/neural-engine-units.spec.ts' \
+            'tests/velolearn.spec.ts' \
             'tests/session-revocation.spec.ts' \
             'playwright.config.ts')"
           if [[ -z "$files" ]]; then
