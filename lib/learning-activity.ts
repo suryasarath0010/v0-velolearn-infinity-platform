@@ -33,6 +33,22 @@ function isActivityType(value: unknown): value is LearningActivityType {
     (LEARNING_ACTIVITY_TYPES as readonly string[]).includes(value);
 }
 
+function isActivityRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (
+    !isActivityType(record.type) ||
+    typeof record.occurredAt !== "number" ||
+    !Number.isSafeInteger(record.occurredAt)
+  ) return false;
+
+  if (record.type !== "reading_session_completed") return true;
+  return typeof record.durationSeconds === "number" &&
+    Number.isSafeInteger(record.durationSeconds) &&
+    record.durationSeconds >= 1 &&
+    record.durationSeconds <= 28_800;
+}
+
 /** Parse only event type and timestamp. Arbitrary content is never retained. */
 export function parseLearningActivity(
   raw: string | null,
@@ -44,17 +60,7 @@ export function parseLearningActivity(
     if (!Array.isArray(parsed)) return [];
     const oldestAllowed = now - MAX_EVENT_AGE_MS;
     return parsed
-      .filter((value): value is Record<string, unknown> =>
-        typeof value === "object" && value !== null &&
-        isActivityType((value as Record<string, unknown>).type) &&
-        typeof (value as Record<string, unknown>).occurredAt === "number" &&
-        Number.isSafeInteger((value as Record<string, unknown>).occurredAt) &&
-        ((value as Record<string, unknown>).type !== "reading_session_completed" ||
-          (typeof (value as Record<string, unknown>).durationSeconds === "number" &&
-            Number.isSafeInteger((value as Record<string, unknown>).durationSeconds) &&
-            (value as Record<string, unknown>).durationSeconds >= 1 &&
-            (value as Record<string, unknown>).durationSeconds <= 28800)),
-      )
+      .filter(isActivityRecord)
       .filter((value) =>
         (value.occurredAt as number) >= oldestAllowed &&
         (value.occurredAt as number) <= now + MAX_FUTURE_SKEW_MS,
