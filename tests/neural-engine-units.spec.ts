@@ -13,6 +13,7 @@ test.describe("PDF extraction summary", () => {
       words: 3,
       preview: "cell division basics",
       truncated: false,
+      pageTexts: [],
     });
   });
 
@@ -24,5 +25,39 @@ test.describe("PDF extraction summary", () => {
     expect(result.truncated).toBe(true);
     expect(result.pages).toBe(4);
     expect(result.words).toBe(500);
+    expect(result.pageTexts).toEqual([]);
+  });
+
+  test("preserves original page numbers and bounds page text previews", () => {
+    const result = createPdfExtractionSummary(
+      "page one page two page three",
+      3,
+      6,
+      ["first page text", "", "x".repeat(5_000)],
+    );
+    expect(result.pageTexts).toHaveLength(3);
+    expect(result.pageTexts[0]).toEqual({
+      pageNumber: 1,
+      text: "first page text",
+      truncated: false,
+    });
+    expect(result.pageTexts[1]).toEqual({
+      pageNumber: 2,
+      text: "",
+      truncated: false,
+    });
+    expect(result.pageTexts[2].pageNumber).toBe(3);
+    expect(result.pageTexts[2].text).toHaveLength(4_000);
+    expect(result.pageTexts[2].truncated).toBe(true);
+  });
+
+  test("applies a shared total character budget across pages", () => {
+    const result = createPdfExtractionSummary(
+      "a b c",
+      3,
+      3,
+      ["abc", "def", "ghi"],
+    );
+    expect(result.pageTexts.map((page) => page.text)).toEqual(["abc", "def", "ghi"]);
   });
 });
