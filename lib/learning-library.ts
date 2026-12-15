@@ -35,56 +35,76 @@ export function learningLibraryKey(userId: string | null | undefined): string {
     : LEARNING_LIBRARY_BASE_KEY;
 }
 
+function isLearningLibraryPageText(value: unknown, index: number): value is LearningLibraryPageText {
+  if (typeof value !== "object" || value === null) return false;
+  const page = value as Record<string, unknown>;
+  return page.pageNumber === index + 1 &&
+    typeof page.text === "string" &&
+    page.text.length <= 4_000 &&
+    typeof page.truncated === "boolean";
+}
+
+function isLearningLibraryPageNote(value: unknown, pageCount: number): value is LearningLibraryPageNote {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return typeof entry.pageNumber === "number" &&
+    Number.isSafeInteger(entry.pageNumber) &&
+    entry.pageNumber >= 1 &&
+    entry.pageNumber <= pageCount &&
+    typeof entry.note === "string" &&
+    entry.note.length <= 4_000;
+}
+
 function isLearningLibraryItem(value: unknown): value is LearningLibraryItem {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
-  return (
-    typeof item.id === "string" &&
-    item.id.length > 0 &&
-    item.id.length <= 128 &&
-    typeof item.title === "string" &&
-    item.title.length > 0 &&
-    item.title.length <= MAX_TITLE_LENGTH &&
-    typeof item.createdAt === "number" &&
-    Number.isFinite(item.createdAt) &&
-    item.createdAt >= 0 &&
-    typeof item.pages === "number" &&
-    Number.isSafeInteger(item.pages) &&
-    item.pages >= 1 &&
-    item.pages <= 300 &&
-    typeof item.words === "number" &&
-    Number.isSafeInteger(item.words) &&
-    item.words >= 0 &&
-    item.words <= 10_000_000 &&
-    typeof item.preview === "string" &&
-    item.preview.length <= MAX_PREVIEW_LENGTH &&
-    typeof item.truncated === "boolean" &&
-    (item.currentPage === undefined ||
-      (Number.isSafeInteger(item.currentPage) && (item.currentPage as number) >= 1 && (item.currentPage as number) <= item.pages)) &&
-    (item.pageTexts === undefined ||
-      (Array.isArray(item.pageTexts) &&
-        item.pageTexts.length <= 300 &&
-        item.pageTexts.every((page, index) =>
-          typeof page === "object" && page !== null &&
-          (page as Record<string, unknown>).pageNumber === index + 1 &&
-          typeof (page as Record<string, unknown>).text === "string" &&
-          ((page as Record<string, unknown>).text as string).length <= 4_000 &&
-          typeof (page as Record<string, unknown>).truncated === "boolean"
-        ) &&
-        item.pageTexts.reduce((total, page) => total + ((page as Record<string, unknown>).text as string).length, 0) <= 100_000)) &&
-    (item.pageNotes === undefined ||
-      (Array.isArray(item.pageNotes) &&
-        item.pageNotes.length <= 300 &&
-        item.pageNotes.every((entry) =>
-          typeof entry === "object" && entry !== null &&
-          Number.isSafeInteger((entry as Record<string, unknown>).pageNumber) &&
-          (entry as Record<string, unknown>).pageNumber >= 1 &&
-          (entry as Record<string, unknown>).pageNumber <= item.pages &&
-          typeof (entry as Record<string, unknown>).note === "string" &&
-          ((entry as Record<string, unknown>).note as string).length <= 4_000
-        ) &&
-        new Set(item.pageNotes.map((entry) => (entry as Record<string, unknown>).pageNumber)).size === item.pageNotes.length))
-  );
+  if (
+    typeof item.id !== "string" ||
+    item.id.length === 0 ||
+    item.id.length > 128 ||
+    typeof item.title !== "string" ||
+    item.title.length === 0 ||
+    item.title.length > MAX_TITLE_LENGTH ||
+    typeof item.createdAt !== "number" ||
+    !Number.isFinite(item.createdAt) ||
+    item.createdAt < 0 ||
+    typeof item.pages !== "number" ||
+    !Number.isSafeInteger(item.pages) ||
+    item.pages < 1 ||
+    item.pages > 300 ||
+    typeof item.words !== "number" ||
+    !Number.isSafeInteger(item.words) ||
+    item.words < 0 ||
+    item.words > 10_000_000 ||
+    typeof item.preview !== "string" ||
+    item.preview.length > MAX_PREVIEW_LENGTH ||
+    typeof item.truncated !== "boolean"
+  ) return false;
+
+  if (item.currentPage !== undefined &&
+    (typeof item.currentPage !== "number" ||
+      !Number.isSafeInteger(item.currentPage) ||
+      item.currentPage < 1 ||
+      item.currentPage > item.pages)) return false;
+
+  if (item.pageTexts !== undefined) {
+    if (!Array.isArray(item.pageTexts) || item.pageTexts.length > 300) return false;
+    if (!item.pageTexts.every(isLearningLibraryPageText)) return false;
+    const totalPageText = item.pageTexts.reduce(
+      (total: number, page: LearningLibraryPageText) => total + page.text.length,
+      0,
+    );
+    if (totalPageText > 100_000) return false;
+  }
+
+  if (item.pageNotes !== undefined) {
+    if (!Array.isArray(item.pageNotes) || item.pageNotes.length > 300) return false;
+    if (!item.pageNotes.every((entry) => isLearningLibraryPageNote(entry, item.pages as number))) return false;
+    const notePages = item.pageNotes.map((entry) => (entry as LearningLibraryPageNote).pageNumber);
+    if (new Set(notePages).size !== notePages.length) return false;
+  }
+
+  return true;
 }
 
 function notifyLibraryChanged() {
