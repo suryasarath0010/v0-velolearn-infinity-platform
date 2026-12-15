@@ -347,7 +347,9 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                         ? "Saved a PDF text preview"
                         : event.type === "source_preview_opened"
                           ? "Opened a saved PDF preview"
-                          : "Opened the prototype chat workspace";
+                          : event.type === "reading_session_completed"
+                            ? "Finished a reading session · " + (event.durationSeconds && event.durationSeconds >= 60 ? Math.floor(event.durationSeconds / 60) + " min" : (event.durationSeconds ?? 0) + " sec")
+                            : "Opened the prototype chat workspace";
                       return (
                         <li key={String(event.occurredAt) + "-" + event.type + "-" + index} className="flex items-start justify-between gap-3 text-sm">
                           <span className="text-white/65">{label}</span>
