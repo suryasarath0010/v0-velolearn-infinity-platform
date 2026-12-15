@@ -97,6 +97,17 @@ export function recordLearningActivity(
   }
 }
 
+export function clearLearningActivity(storageKey: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.removeItem(storageKey);
+    notifyActivityChanged();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function subscribeToLearningActivity(notify: () => void): () => void {
   if (typeof window === "undefined") return () => undefined;
   window.addEventListener("storage", notify);
