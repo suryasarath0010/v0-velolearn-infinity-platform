@@ -145,3 +145,10 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - The root AppearanceProvider loads the saved profile and applies theme, design-token colours, accent, system preference changes and background treatment. Changes saved from onboarding or Account Settings are applied immediately in the current session.
 - The current application still contains screens with hard-coded dark styling. Those screens need incremental migration to the shared design tokens before Light/System can be considered visually complete across the entire product.
 - Appearance is a user preference, not an access-control or entitlement signal.
+
+## Personalised dashboard
+
+- The authenticated dashboard reads the validated, versioned onboarding profile from the signed-in user's Auth metadata on the server and passes only the validated profile into the client view.
+- The learner profile section can show selected learner roles, subjects, learning goals, grade/qualification, education system and country. Empty fields are omitted and users can edit the profile from the Account settings link.
+- The dashboard does not invent mastery, streaks, study time, recommendations, exam readiness or progress metrics. Existing browser-local chat and PDF counts are explicitly labelled as local prototype activity.
+- Personalisation currently changes the profile summary and appearance. It does not yet change the underlying feature catalogue, AI routing, content recommendations or learning plan because those systems are not connected.
