@@ -66,6 +66,7 @@ export function AccountSettings({ user, initialOnboardingProfile = null }: { use
       });
       if (!response.ok) { setPreferencesStatus({ state: "error", message: "We couldn’t save your preferences. Please try again." }); return; }
       setPreferencesStatus({ state: "success", message: "Your learning and appearance preferences are saved." });
+      window.dispatchEvent(new CustomEvent("velolearn:appearance-updated", { detail: learningProfile }));
       router.refresh();
     } catch { setPreferencesStatus({ state: "error", message: "We couldn’t reach VeloLearn. Please try again." }); }
   }
