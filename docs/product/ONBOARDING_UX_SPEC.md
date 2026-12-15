@@ -161,3 +161,12 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - No PDF preview text, filenames, chat messages, inferred ability, mastery, exam readiness, or streaks are used. No recommendation data is sent to an AI provider or added to server-side tracking.
 - Browser-local counts are unavailable until hydration completes; the recommendation section waits until then to avoid displaying misleading initial counts.
 - This is a transparent first version, not a trained recommender or adaptive learning engine. Future recommendations require reliable, consented learning events and evaluation before being described as personalised intelligence.
+
+
+## Privacy-first learning activity history
+
+- The first activity log is browser-local and account-key scoped. It stores only an allowlisted event type and timestamp, retains at most 100 events from the previous 365 days, and ignores malformed, unknown or future-dated entries.
+- Current events: saving a PDF text preview, opening a saved PDF preview, and opening the prototype chat workspace. No filenames, document text, prompts, messages, attachment names, inferred ability or assessment results are stored in the activity log.
+- The dashboard displays a short recent-event list and clearly labels it as browser-local activity history, not mastery or progress measurement. Browser storage may be cleared by the user or browser and is not synced across devices.
+- This first implementation does not claim that opening a source means it was read or understood. A genuine reading-session completion signal requires a future reader experience with explicit start/finish semantics and user controls.
+- No activity is sent to the server or an AI provider. A future cross-device activity service would require a separate consent, retention, export and deletion design review before implementation.
