@@ -76,7 +76,7 @@ test("onboarding profile API fails closed when storage is not configured", async
   }
 });
 
-test("onboarding profile API rejects cross-origin writes and invalid payloads", async ({ request }) => {
+test("onboarding profile API rejects cross-origin writes and invalid payloads", async ({ request }, testInfo) => {
   const crossOrigin = await request.put("/api/onboarding/profile", {
     headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
     data: validUpdate,
@@ -84,7 +84,7 @@ test("onboarding profile API rejects cross-origin writes and invalid payloads", 
   expect(crossOrigin.status()).toBe(403);
 
   const invalid = await request.put("/api/onboarding/profile", {
-    headers: { Origin: "http://localhost:3100", "Content-Type": "application/json" },
+    headers: { Origin: String(testInfo.project.use.baseURL), "Content-Type": "application/json" },
     data: { ...validUpdate, unexpected: true },
   });
   expect(invalid.status()).toBe(400);
