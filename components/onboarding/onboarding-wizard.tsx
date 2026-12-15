@@ -133,6 +133,7 @@ export function OnboardingWizard({ initialProfile, persistenceEnabled }: Onboard
           : "We couldn't save your progress. Check your connection and try again.");
         return false;
       }
+      window.dispatchEvent(new CustomEvent("velolearn:appearance-updated", { detail: profileData }));
       return true;
     } catch {
       setSaveError("We couldn't save your progress. Check your connection and try again.");
