@@ -58,6 +58,7 @@ jobs:
             'lib/auth/*.ts' \
             'lib/supabase/*.ts' \
             'lib/onboarding/*.ts' \
+            'lib/dashboard/*.ts' \
             'app/auth/**/route.ts' \
             'app/api/account/delete/route.ts' \
             'app/api/benchmark/**/route.ts' \
