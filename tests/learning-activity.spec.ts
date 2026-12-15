@@ -47,6 +47,18 @@ test.describe("local learning activity", () => {
     ]), now)).toEqual([]);
   });
 
+  test("keeps activity payloads content-free when normalising stored entries", () => {
+    const now = 2_000_000_000_000;
+    const parsed = parseLearningActivity(JSON.stringify([{
+      type: "source_saved",
+      occurredAt: now - 100,
+      prompt: "private question",
+      documentText: "private document",
+      filename: "private.pdf",
+    }]), now);
+    expect(parsed).toEqual([{ type: "source_saved", occurredAt: now - 100 }]);
+  });
+
   test("reads from an injected storage adapter without browser globals", () => {
     const data = new Map<string, string>();
     const storage = {
