@@ -18,7 +18,7 @@ import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import Link from "next/link";
 import type { StoredOnboardingProfile } from "@/lib/onboarding/profile";
 import { buildDashboardRecommendations } from "@/lib/dashboard/recommendations";
-import { learningActivityKey, parseLearningActivity, readLearningActivitySnapshot, recordLearningActivity, subscribeToLearningActivity } from "@/lib/learning-activity";
+import { clearLearningActivity, learningActivityKey, parseLearningActivity, readLearningActivitySnapshot, recordLearningActivity, subscribeToLearningActivity } from "@/lib/learning-activity";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   ArrowUpRight,
@@ -325,9 +325,20 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
 
             <section className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
               <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <BookOpen className="h-4 w-4 text-cyan-300" />
-                  Your activity
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <BookOpen className="h-4 w-4 text-cyan-300" />
+                    Your activity
+                  </div>
+                  {activityEvents.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => clearLearningActivity(activityKey)}
+                      className="text-xs text-white/40 transition hover:text-white/75"
+                    >
+                      Clear history
+                    </button>
+                  )}
                 </div>
                 {activityEvents.length > 0 ? (
                   <ol className="mt-3 space-y-3" aria-label="Recent learning activity">
