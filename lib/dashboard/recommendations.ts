@@ -18,7 +18,7 @@ export interface DashboardRecommendation {
 }
 
 function safeCount(value: number): number {
-  return Number.isSafeInteger(value) && value > 0 ? Math.min(value, 50) : 0;
+  return Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
 /**
