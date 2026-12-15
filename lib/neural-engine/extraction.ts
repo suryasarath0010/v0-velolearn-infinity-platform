@@ -44,7 +44,7 @@ export function createPdfExtractionSummary(
   words: number,
   pageTexts: string[] = [],
 ): PdfExtractionSummary {
-  const normalizedText = text.replace(/\\s+/g, " ").trim();
+  const normalizedText = text.replace(/\s+/g, " ").trim();
   return {
     pages,
     words,
