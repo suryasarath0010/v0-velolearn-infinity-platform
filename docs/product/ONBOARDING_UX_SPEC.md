@@ -135,3 +135,13 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - Incomplete profiles resume at the last saved step. A completed profile is not sent through onboarding again and is routed to the dashboard. Users can skip onboarding.
 - This is an interim persistence choice to avoid an unreviewed hosted database migration. A dedicated `public.profiles` table with narrowly scoped RLS may replace it after the migration is generated, independently reviewed, and approved for a staging environment. No hosted schema or production database was changed by this work.
 - Changes made on a screen are saved when the user presses **Save and continue**; navigating away before that action may leave the current screen's latest edits unsaved.
+
+
+## Appearance and profile settings
+
+- Authenticated users can revisit their saved appearance and learning profile from **Account → Profile and settings** without restarting onboarding.
+- The settings screen edits theme mode (Dark, Light, System), accent colour, background style, country/region, education system, grade/qualification, optional organisation, preferred language and subjects.
+- Saving uses the same validated, same-origin profile endpoint as onboarding and preserves the existing onboarding completion state.
+- The root AppearanceProvider loads the saved profile and applies theme, design-token colours, accent, system preference changes and background treatment. Changes saved from onboarding or Account Settings are applied immediately in the current session.
+- The current application still contains screens with hard-coded dark styling. Those screens need incremental migration to the shared design tokens before Light/System can be considered visually complete across the entire product.
+- Appearance is a user preference, not an access-control or entitlement signal.
