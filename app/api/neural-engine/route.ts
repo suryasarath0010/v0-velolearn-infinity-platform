@@ -198,6 +198,7 @@ export async function POST(request: Request) {
         let text: string;
         let totalPages: number;
         let pageSpans: PdfPageSpan[] = [];
+        let extractedPageTexts: string[] = [];
         let metaTitle: string | undefined;
         try {
           const pdf = await getDocumentProxy(bytes);
@@ -209,7 +210,7 @@ export async function POST(request: Request) {
           }
           const extracted = await extractText(pdf);
           totalPages = extracted.totalPages;
-          const extractedPageTexts = Array.isArray(extracted.text)
+          extractedPageTexts = Array.isArray(extracted.text)
             ? extracted.text
             : [extracted.text];
           const pageAwareSource = createPageAwarePdfSource(extractedPageTexts);
