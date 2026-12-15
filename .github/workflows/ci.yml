@@ -10,6 +10,7 @@ on:
       - feature/learning-hub
       - security/velolearn-remediation
       - feat/ai-task-contracts
+      - feat/onboarding-experience
 
 permissions:
   contents: read
@@ -59,14 +60,16 @@ jobs:
             'app/auth/**/route.ts' \
             'app/api/account/delete/route.ts' \
             'app/api/benchmark/**/route.ts' \
-            'components/auth/*.tsx' \
+            'components/auth/*.tsx' \\
+            'components/onboarding/*.tsx' \\
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
             'tests/neural-engine-ai.spec.ts' \
             'components/dashboard/usage-card.tsx' \
             'tests/neural-engine-access.spec.ts' \
             'tests/oauth-*.spec.ts' \
-            'tests/auth-configured.spec.ts' \
+            'tests/auth-configured.spec.ts' \\
+            'tests/onboarding.spec.ts' \\
             'tests/session-revocation.spec.ts' \
             'playwright.config.ts')"
           if [[ -z "$files" ]]; then
