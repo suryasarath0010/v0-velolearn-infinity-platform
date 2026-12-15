@@ -117,7 +117,8 @@ test.describe("PDF flow in Sources", () => {
     await expect(item).toContainText("Photosynthesis Basics");
     await expect(item).toContainText(/pages? · .* words/);
     await item.getByRole("button").first().click();
-    await expect(page.getByText(/Extracted text preview/)).toBeVisible();
+    await expect(item.getByText(/Page 1 of \d+/)).toBeVisible();
+    await expect(item.getByText("Notes for page 1")).toBeVisible();
     await page.getByRole("button", { name: "Remove Photosynthesis Basics" }).click();
     await expect(page.getByTestId("library-empty")).toBeVisible();
   });
