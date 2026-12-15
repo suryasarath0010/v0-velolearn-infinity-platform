@@ -17,6 +17,7 @@ import { MouseGlow } from "@/components/dashboard/mouse-glow";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
 import Link from "next/link";
 import type { StoredOnboardingProfile } from "@/lib/onboarding/profile";
+import { buildDashboardRecommendations } from "@/lib/dashboard/recommendations";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   ArrowUpRight,
@@ -125,6 +126,14 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
   const roleSummary = learner?.roles.map((role) => roleLabels[role]).join(" · ");
   const focusSummary = learner?.learningGoals.slice(0, 2).join(" · ");
   const profileSubjects = [...(learner?.subjects ?? []), ...(learner?.otherSubject ? [learner.otherSubject] : [])];
+  const recommendations = buildDashboardRecommendations({
+    roles: user ? learner?.roles ?? [] : [],
+    subjects: user ? profileSubjects : [],
+    learningGoals: user ? learner?.learningGoals ?? [] : [],
+    savedSourceCount: libraryCount ?? 0,
+    prototypeChatCount: chatCount ?? 0,
+  });
+  const activityReady = chatCount !== null && libraryCount !== null;
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-black film-grain">
@@ -232,6 +241,33 @@ export function DashboardClient({ user, onboardingProfile = null }: { user: Dash
                   </div>
                 )}
                 {learner?.grade && <p className="mt-3 text-xs text-white/35">{learner.grade}{learner.system ? " · " + learner.system : ""}{learner.country ? " · " + learner.country : ""}</p>}
+              </section>
+            )}
+
+            {activityReady && (
+              <section aria-labelledby="recommendations-heading" className="space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-purple-200/75"><Sparkles className="h-3.5 w-3.5" />Picked for your next step</div>
+                    <h2 id="recommendations-heading" className="mt-2 text-lg font-semibold text-white">Suggested next steps</h2>
+                  </div>
+                  <p className="text-xs text-white/35">Based on your profile and activity in this browser</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {recommendations.map((recommendation) => (
+                    <article key={recommendation.id} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                      <h3 className="text-sm font-semibold text-white">{recommendation.title}</h3>
+                      <p className="mt-2 flex-1 text-sm leading-6 text-white/55">{recommendation.description}</p>
+                      <p className="mt-3 text-xs leading-5 text-cyan-100/60">Why this appears: {recommendation.reason}</p>
+                      {recommendation.action === "account" ? (
+                        <Link href={user ? "/account" : "/signup?next=%2Fonboarding"} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/80 transition hover:border-cyan-300/40 hover:text-cyan-100">{recommendation.actionLabel}<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                      ) : (
+                        <button type="button" onClick={() => changeView(recommendation.action)} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/80 transition hover:border-cyan-300/40 hover:text-cyan-100">{recommendation.actionLabel}<ArrowUpRight className="h-3.5 w-3.5" /></button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                <p className="text-[11px] text-white/30">These are simple, explainable suggestions. Your PDF text and chat contents are not used to generate them or sent to an AI provider.</p>
               </section>
             )}
 
