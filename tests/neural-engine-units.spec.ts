@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   createPdfExtractionSummary,
+  createPdfPageTextPreviews,
   PDF_PREVIEW_MAX_CHARS,
 } from "../lib/neural-engine/extraction";
 
@@ -52,12 +53,8 @@ test.describe("PDF extraction summary", () => {
   });
 
   test("applies a shared total character budget across pages", () => {
-    const result = createPdfExtractionSummary(
-      "a b c",
-      3,
-      3,
-      ["abc", "def", "ghi"],
-    );
-    expect(result.pageTexts.map((page) => page.text)).toEqual(["abc", "def", "ghi"]);
+    const result = createPdfPageTextPreviews(["abc", "def", "ghi"], 5);
+    expect(result.map((page) => page.text)).toEqual(["abc", "de", ""]);
+    expect(result.map((page) => page.truncated)).toEqual([false, true, true]);
   });
 });
