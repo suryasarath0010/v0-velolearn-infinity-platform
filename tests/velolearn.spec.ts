@@ -150,6 +150,40 @@ test.describe("PDF flow in Sources", () => {
     expect(JSON.stringify(completed)).not.toMatch(/filename|documentText|preview|prompt/i);
   });
 
+  test("opens original PDF pages and saves page-specific notes and reading position", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByTestId("extraction-result")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: /Learning Library/ }).first().click();
+    const item = page.getByTestId("library-item");
+    await item.getByRole("button").first().click();
+
+    const reader = item.locator('[aria-label="PDF page reader"]');
+    await expect(reader).toBeVisible();
+    await expect(reader.getByText(/^Page 1 of/)).toBeVisible();
+    await expect(reader.getByRole("progressbar", { name: "Reading position" })).toHaveAttribute("aria-valuenow", "1");
+
+    const note = reader.getByLabel("Notes for page 1");
+    await note.fill("Remember the key definition on this page.");
+    const pageCount = Number(await reader.getByRole("progressbar", { name: "Reading position" }).getAttribute("aria-valuemax"));
+    if (pageCount > 1) {
+      await reader.getByRole("button", { name: "Next" }).click();
+      await expect(reader.getByText("Page 2 of " + pageCount)).toBeVisible();
+      await reader.getByRole("button", { name: "Previous" }).click();
+    }
+    await expect(reader.getByLabel("Notes for page 1")).toHaveValue("Remember the key definition on this page.");
+
+    const saved = await page.evaluate(() => JSON.parse(
+      window.localStorage.getItem("velolearn.learning-library.v1") || "[]",
+    ));
+    expect(saved[0].currentPage).toBe(1);
+    expect(saved[0].pageTexts.length).toBeGreaterThan(0);
+    expect(saved[0].pageNotes).toEqual([
+      { pageNumber: 1, note: "Remember the key definition on this page." },
+    ]);
+  });
+
   test("reports browser storage failure without losing the PDF extraction result", async ({ page }) => {
     await page.addInitScript(() => {
       const originalSetItem = Storage.prototype.setItem;
