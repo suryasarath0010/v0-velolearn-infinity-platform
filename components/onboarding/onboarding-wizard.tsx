@@ -96,7 +96,7 @@ export function OnboardingWizard({ initialProfile, persistenceEnabled }: Onboard
     );
   }
 
-  function toggleGoal(goal: string) {
+  function toggleGoal(goal: OnboardingProfileData["learningGoals"][number]) {
     setLearningGoals((current) => current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal]);
   }
 
@@ -408,7 +408,7 @@ export function OnboardingWizard({ initialProfile, persistenceEnabled }: Onboard
               <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">What would you like to achieve?</h1>
               <p className="mt-3 text-sm text-white/50">Select as many goals as you like. This helps us organise your starting workspace.</p>
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {["Prepare for an exam","Understand a subject deeply","Learn a professional skill","Research a topic","Teach or mentor others","Explore personal interests"].map((goal)=>(
+                {(["Prepare for an exam","Understand a subject deeply","Learn a professional skill","Research a topic","Teach or mentor others","Explore personal interests"] as const).map((goal)=>(
                   <button key={goal} type="button" aria-pressed={learningGoals.includes(goal)} onClick={()=>toggleGoal(goal)} className={`flex min-h-16 items-center gap-3 rounded-xl border p-4 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${learningGoals.includes(goal)?"border-cyan-300/50 bg-cyan-300/10 text-cyan-100":"border-white/10 bg-white/[0.03] text-white/65"}`}>
                     <Target className="h-4 w-4 shrink-0"/><span className="flex-1">{goal}</span>{learningGoals.includes(goal)&&<Check className="h-4 w-4"/>}
                   </button>
