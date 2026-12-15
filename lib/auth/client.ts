@@ -189,7 +189,7 @@ function createSupabaseAuthClient(): AuthClientAdapter {
         const { error } = await supabase.auth.resend({
           type: "signup",
           email,
-          options: { emailRedirectTo: confirmUrl("/dashboard") },
+          options: { emailRedirectTo: confirmUrl("/onboarding") },
         });
         if (error && isNetworkError(error)) return fail(NETWORK);
         if (error && isRateLimit(error.message)) {
