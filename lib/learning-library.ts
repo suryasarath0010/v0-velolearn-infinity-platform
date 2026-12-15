@@ -5,6 +5,17 @@ const MAX_LIBRARY_ITEMS = 50;
 const MAX_TITLE_LENGTH = 120;
 const MAX_PREVIEW_LENGTH = 2_000;
 
+export interface LearningLibraryPageText {
+  pageNumber: number;
+  text: string;
+  truncated: boolean;
+}
+
+export interface LearningLibraryPageNote {
+  pageNumber: number;
+  note: string;
+}
+
 export interface LearningLibraryItem {
   id: string;
   title: string;
@@ -13,6 +24,9 @@ export interface LearningLibraryItem {
   words: number;
   preview: string;
   truncated: boolean;
+  pageTexts?: LearningLibraryPageText[];
+  pageNotes?: LearningLibraryPageNote[];
+  currentPage?: number;
 }
 
 export function learningLibraryKey(userId: string | null | undefined): string {
@@ -44,7 +58,32 @@ function isLearningLibraryItem(value: unknown): value is LearningLibraryItem {
     item.words <= 10_000_000 &&
     typeof item.preview === "string" &&
     item.preview.length <= MAX_PREVIEW_LENGTH &&
-    typeof item.truncated === "boolean"
+    typeof item.truncated === "boolean" &&
+    (item.currentPage === undefined ||
+      (Number.isSafeInteger(item.currentPage) && (item.currentPage as number) >= 1 && (item.currentPage as number) <= item.pages)) &&
+    (item.pageTexts === undefined ||
+      (Array.isArray(item.pageTexts) &&
+        item.pageTexts.length <= 300 &&
+        item.pageTexts.every((page, index) =>
+          typeof page === "object" && page !== null &&
+          (page as Record<string, unknown>).pageNumber === index + 1 &&
+          typeof (page as Record<string, unknown>).text === "string" &&
+          ((page as Record<string, unknown>).text as string).length <= 4_000 &&
+          typeof (page as Record<string, unknown>).truncated === "boolean"
+        ) &&
+        item.pageTexts.reduce((total, page) => total + ((page as Record<string, unknown>).text as string).length, 0) <= 100_000)) &&
+    (item.pageNotes === undefined ||
+      (Array.isArray(item.pageNotes) &&
+        item.pageNotes.length <= 300 &&
+        item.pageNotes.every((entry) =>
+          typeof entry === "object" && entry !== null &&
+          Number.isSafeInteger((entry as Record<string, unknown>).pageNumber) &&
+          (entry as Record<string, unknown>).pageNumber >= 1 &&
+          (entry as Record<string, unknown>).pageNumber <= item.pages &&
+          typeof (entry as Record<string, unknown>).note === "string" &&
+          ((entry as Record<string, unknown>).note as string).length <= 4_000
+        ) &&
+        new Set(item.pageNotes.map((entry) => (entry as Record<string, unknown>).pageNumber)).size === item.pageNotes.length))
   );
 }
 
