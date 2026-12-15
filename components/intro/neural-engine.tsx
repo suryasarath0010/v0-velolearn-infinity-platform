@@ -807,14 +807,15 @@ function parseExtraction(value: unknown): NeuralEngineExtraction | undefined {
   ) {
     return undefined;
   }
+  const pageCount = v.pages;
   const pageTexts = Array.isArray(v.pageTexts)
-    ? v.pageTexts.slice(0, 300).flatMap((rawPage, index) => {
+    ? v.pageTexts.slice(0, 300).flatMap((rawPage) => {
         if (!rawPage || typeof rawPage !== "object") return [];
         const page = rawPage as Record<string, unknown>;
         if (
           !Number.isSafeInteger(page.pageNumber) ||
           (page.pageNumber as number) < 1 ||
-          (page.pageNumber as number) > v.pages ||
+          (page.pageNumber as number) > pageCount ||
           typeof page.text !== "string" ||
           page.text.length > 4_000 ||
           typeof page.truncated !== "boolean"
