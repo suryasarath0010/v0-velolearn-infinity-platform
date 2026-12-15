@@ -152,3 +152,12 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - The learner profile section can show selected learner roles, subjects, learning goals, grade/qualification, education system and country. Empty fields are omitted and users can edit the profile from the Account settings link.
 - The dashboard does not invent mastery, streaks, study time, recommendations, exam readiness or progress metrics. Existing browser-local chat and PDF counts are explicitly labelled as local prototype activity.
 - Personalisation currently changes the profile summary and appearance. It does not yet change the underlying feature catalogue, AI routing, content recommendations or learning plan because those systems are not connected.
+
+
+## Explainable dashboard recommendations
+
+- The first recommendation layer is deterministic and rule-based. It uses only explicitly selected learner roles, subjects and goals plus counts of saved PDF previews and prototype chat conversations already held in the current browser.
+- Suggestions explain why they appear and link only to currently available workflows: PDF text reading, the browser-local Learning Library, the prototype chat workspace, or profile editing.
+- No PDF preview text, filenames, chat messages, inferred ability, mastery, exam readiness, or streaks are used. No recommendation data is sent to an AI provider or added to server-side tracking.
+- Browser-local counts are unavailable until hydration completes; the recommendation section waits until then to avoid displaying misleading initial counts.
+- This is a transparent first version, not a trained recommender or adaptive learning engine. Future recommendations require reliable, consented learning events and evaluation before being described as personalised intelligence.
