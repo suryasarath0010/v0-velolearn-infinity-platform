@@ -76,6 +76,7 @@ jobs:
             'tests/auth-configured.spec.ts' \
             'tests/onboarding.spec.ts' \
             'tests/onboarding-profile.spec.ts' \
+            'tests/dashboard-recommendations.spec.ts' \
             'tests/session-revocation.spec.ts' \
             'playwright.config.ts')"
           if [[ -z "$files" ]]; then
