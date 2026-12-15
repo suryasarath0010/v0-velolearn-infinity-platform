@@ -64,6 +64,9 @@ jobs:
             'app/api/onboarding/**/route.ts' \
             'components/auth/*.tsx' \
             'components/onboarding/*.tsx' \
+            'components/theme/*.tsx' \
+            'components/dashboard/dashboard-client.tsx' \
+            'app/dashboard/page.tsx' \
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
             'tests/neural-engine-ai.spec.ts' \
