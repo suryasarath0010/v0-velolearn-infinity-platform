@@ -206,6 +206,28 @@ export function AccountSettings({ user, initialOnboardingProfile = null }: { use
                   </div>
                   <div>
                     <h3 className="mb-3 text-sm font-medium text-white/80">Learning profile</h3>
+                    <div className="mb-4">
+                      <p className="mb-2 text-xs text-white/50">I use VeloLearn as</p>
+                      <div className="flex flex-wrap gap-2">
+                        {([{ id: "school", label: "School student" }, { id: "university", label: "University learner" }, { id: "professional", label: "Professional" }, { id: "self_learner", label: "Self-learner" }, { id: "teacher", label: "Teacher" }] as const).map((role) => (
+                          <label key={role.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70">
+                            <input type="checkbox" checked={learningProfile.roles.includes(role.id)} onChange={(e) => setLearningProfile((p) => ({ ...p, roles: e.target.checked ? [...p.roles, role.id] : p.roles.filter((item) => item !== role.id) }))} />
+                            {role.label}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mb-4">
+                      <p className="mb-2 text-xs text-white/50">Learning goals</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {(["Prepare for an exam", "Understand a subject deeply", "Learn a professional skill", "Research a topic", "Teach or mentor others", "Explore personal interests"] as const).map((goal) => (
+                          <label key={goal} className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70">
+                            <input type="checkbox" checked={learningProfile.learningGoals.includes(goal)} onChange={(e) => setLearningProfile((p) => ({ ...p, learningGoals: e.target.checked ? [...p.learningGoals, goal] : p.learningGoals.filter((item) => item !== goal) }))} />
+                            {goal}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div><label htmlFor="profile-country" className="mb-2 block text-xs text-white/50">Country or region</label><input id="profile-country" value={learningProfile.country} maxLength={80} onChange={(e) => setLearningProfile((p) => ({ ...p, country: e.target.value }))} className={input} /></div>
                       <div><label htmlFor="profile-curriculum" className="mb-2 block text-xs text-white/50">Education system</label><input id="profile-curriculum" value={learningProfile.system} maxLength={100} onChange={(e) => setLearningProfile((p) => ({ ...p, system: e.target.value }))} className={input} /></div>
@@ -213,6 +235,7 @@ export function AccountSettings({ user, initialOnboardingProfile = null }: { use
                       <div><label htmlFor="profile-organisation" className="mb-2 block text-xs text-white/50">School or organisation (optional)</label><input id="profile-organisation" value={learningProfile.organisation} maxLength={120} onChange={(e) => setLearningProfile((p) => ({ ...p, organisation: e.target.value }))} className={input} /></div>
                       <div><label htmlFor="profile-language" className="mb-2 block text-xs text-white/50">Preferred language</label><select id="profile-language" value={learningProfile.language} onChange={(e) => setLearningProfile((p) => ({ ...p, language: e.target.value }))} className={input}><option>English</option><option>Hindi</option><option>Spanish</option><option>French</option><option>German</option><option>Lithuanian</option><option>Other</option></select></div>
                       <div><label htmlFor="profile-subjects" className="mb-2 block text-xs text-white/50">Subjects (comma separated)</label><input id="profile-subjects" value={learningProfile.subjects.join(", ")} maxLength={500} onChange={(e) => setLearningProfile((p) => ({ ...p, subjects: e.target.value.split(",").map((v) => v.trim().slice(0, 80)).filter(Boolean).slice(0, 10) }))} className={input} /></div>
+                      <div><label htmlFor="profile-other-subject" className="mb-2 block text-xs text-white/50">Other subject</label><input id="profile-other-subject" value={learningProfile.otherSubject} maxLength={80} onChange={(e) => setLearningProfile((p) => ({ ...p, otherSubject: e.target.value }))} className={input} /></div>
                     </div>
                   </div>
                   <button type="submit" disabled={preferencesStatus.state === "loading"} className="h-11 rounded-xl bg-white px-4 text-sm font-semibold text-black disabled:opacity-50">{preferencesStatus.state === "loading" ? "Saving…" : "Save preferences"}</button>
