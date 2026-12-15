@@ -178,3 +178,13 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - The timer measures elapsed wall-clock time while the session is running; paused time is excluded. Switching to another preview does not create a second concurrent session. The user must return to the original preview to finish or discard it.
 - Only a completed session event is added to browser-local activity history, with its completion timestamp and a bounded duration in seconds (1 second to 8 hours). The session itself is held in component memory; refreshing or closing the page discards an unfinished session. No reading position, document text or content is recorded.
 - A completed session is a self-reported time signal, not proof that the learner read, understood or mastered the material. The interface labels it as a reading session, not a study score.
+
+
+## Page-aware local reading workspace
+
+- Newly processed PDFs include original one-based page text previews for the Learning Library. Blank pages retain their original page numbers.
+- Page text is bounded to 4,000 characters per page and 100,000 characters total per saved item, with at most 300 pages. The UI explicitly marks shortened page text; it does not claim to be a full-fidelity PDF viewer.
+- The library remembers the current page locally. Previous/Next controls and a progress indicator use original PDF page numbering.
+- Learners can add or edit a note attached to the current page. Notes, page text and reading position stay in browser-local library storage; they are not sent to the server or AI provider and do not sync across devices.
+- Older saved items without page-level extraction continue to show their existing text preview and are labelled as lacking page navigation.
+- Page notes are capped at 4,000 characters each and are stored only for pages within the source's page count. Users can remove the library item to remove its local page text and notes.
