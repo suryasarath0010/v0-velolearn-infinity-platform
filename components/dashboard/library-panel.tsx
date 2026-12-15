@@ -36,7 +36,7 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [storageError, setStorageError] = useState("");
   const [session, setSession] = useState<ReadingSession | null>(null);
-  const [clockNow, setClockNow] = useState(Date.now());
+  const [clockNow, setClockNow] = useState(0);
 
   useEffect(() => {
     if (!session?.running) return;
@@ -232,7 +232,7 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
                             {pageText?.text || "No selectable text was extracted from this page."}
                           </p>
                           {pageText?.truncated && (
-                            <p className="text-xs text-amber-200">This page's extracted text was shortened to fit local storage limits.</p>
+                            <p className="text-xs text-amber-200">This page&apos;s extracted text was shortened to fit local storage limits.</p>
                           )}
                           <div className="space-y-2 rounded-xl border border-violet-300/15 bg-violet-300/[0.04] p-3">
                             <label htmlFor={`page-note-${item.id}-${currentPage}`} className="text-sm font-semibold text-white">Notes for page {currentPage}</label>
@@ -253,7 +253,7 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
                       <section className="space-y-2">
                         <p className="text-xs font-medium text-white/40">Extracted text preview{item.truncated ? " (first part)" : ""}</p>
                         <p className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/8 bg-black/30 p-3 text-xs leading-5 text-white/65">{item.preview}</p>
-                        <p className="text-xs text-amber-200">This older library item doesn't contain page-by-page text. New PDFs will include the page reader.</p>
+                        <p className="text-xs text-amber-200">This older library item doesn&apos;t contain page-by-page text. New PDFs will include the page reader.</p>
                       </section>
                     )}
                   </div>
