@@ -19,7 +19,7 @@ export default async function SignupPage({
       mode="signup"
       configured={isAuthConfigured()}
       providers={enabledOAuthProviders()}
-      next={safeNext(params.next)}
+      next={safeNext(params.next, "/onboarding")}
       callbackError={params.error}
     />
   );
