@@ -15,6 +15,8 @@ import {
 } from "@/lib/learning-library";
 import { MouseGlow } from "@/components/dashboard/mouse-glow";
 import { applyBionicReading } from "@/components/dashboard/bionic-toggle";
+import Link from "next/link";
+import type { StoredOnboardingProfile } from "@/lib/onboarding/profile";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   ArrowUpRight,
@@ -86,7 +88,7 @@ export interface DashboardUser {
   email: string | null;
 }
 
-export function DashboardClient({ user }: { user: DashboardUser | null }) {
+export function DashboardClient({ user, onboardingProfile = null }: { user: DashboardUser | null; onboardingProfile?: StoredOnboardingProfile | null }) {
   const account: AccountInfo = user
     ? { state: "signed-in", email: user.email }
     : { state: "unconfigured" };
@@ -118,6 +120,11 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
   }
 
   const bionic = (text: string) => (bionicEnabled ? applyBionicReading(text) : text);
+  const learner = onboardingProfile?.data;
+  const roleLabels: Record<string, string> = { school: "School student", university: "University learner", professional: "Professional", self_learner: "Self-learner", teacher: "Teacher" };
+  const roleSummary = learner?.roles.map((role) => roleLabels[role]).join(" · ");
+  const focusSummary = learner?.learningGoals.slice(0, 2).join(" · ");
+  const profileSubjects = [...(learner?.subjects ?? []), ...(learner?.otherSubject ? [learner.otherSubject] : [])];
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-black film-grain">
@@ -205,6 +212,28 @@ export function DashboardClient({ user }: { user: DashboardUser | null }) {
             </section>
 
             {user && <UsageCard />}
+
+            {user && (
+              <section aria-labelledby="personalised-heading" className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-cyan-200/75"><Sparkles className="h-3.5 w-3.5" />Your learning profile</div>
+                    <h2 id="personalised-heading" className="mt-2 text-lg font-semibold text-white">
+                      {learner?.roles.length ? "A space for your " + (learner.roles.length === 1 ? roleLabels[learner.roles[0]].toLowerCase() : "many ways of learning") : "Make this space yours"}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-6 text-white/50">{roleSummary || "Tell VeloLearn what you are learning and what you want to achieve. You can update these details whenever you like."}</p>
+                  </div>
+                  <Link href="/account" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-white/75 transition hover:border-cyan-300/40 hover:text-cyan-100">Edit profile <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                </div>
+                {(profileSubjects.length > 0 || focusSummary) && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {profileSubjects.map((subject) => <span key={subject} className="rounded-full border border-cyan-300/15 bg-cyan-300/[0.06] px-3 py-1.5 text-xs text-cyan-100/85">{subject}</span>)}
+                    {focusSummary && <span className="rounded-full border border-purple-300/15 bg-purple-300/[0.06] px-3 py-1.5 text-xs text-purple-100/80">Focus: {focusSummary}</span>}
+                  </div>
+                )}
+                {learner?.grade && <p className="mt-3 text-xs text-white/35">{learner.grade}{learner.system ? " · " + learner.system : ""}{learner.country ? " · " + learner.country : ""}</p>}
+              </section>
+            )}
 
             <section aria-labelledby="start-heading">
               <div className="mb-4">
