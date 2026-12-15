@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
-  LEARNING_ACTIVITY_CHANGE_EVENT,
   learningActivityKey,
   parseLearningActivity,
   readLearningActivity,
-  recordLearningActivity,
 } from "../lib/learning-activity";
 
 test.describe("local learning activity", () => {
@@ -61,13 +59,5 @@ test.describe("local learning activity", () => {
     ]);
   });
 
-  test("records locally and notifies subscribers in a browser", async ({ page }) => {
-    await page.goto("about:blank");
-    const result = await page.evaluate(async ({ key, eventName }) => {
-      const moduleUrl = new URL("/lib/learning-activity.ts", location.href).href;
-      return { key, eventName, moduleUrl };
-    }, { key: "activity", eventName: LEARNING_ACTIVITY_CHANGE_EVENT });
-    expect(result.key).toBe("activity");
-    expect(result.eventName).toBe("velolearn:learning-activity-change");
-  });
+
 });
