@@ -125,3 +125,13 @@ Use a two-stage flow. Stage 1 is the short guided setup. Stage 2 contains option
 ## Honest product status
 
 The onboarding is a planned product experience. It must not advertise AI, media creation, exam archives, integrations or other capabilities as available unless the corresponding feature is implemented and verified. The dashboard preview may show future workspace concepts only when they are clearly labelled as previews.
+
+
+## Profile persistence and resume
+
+- Authenticated users' onboarding selections are saved through the same-origin, server-side `/api/onboarding/profile` endpoint when they press **Save and continue** or finish/skip onboarding.
+- The current implementation stores a versioned `velolearn_onboarding` preferences object in the signed-in user's Supabase Auth `user_metadata`. This is personal, user-editable profile data only; it must never be used for authorization, role checks, access control, billing, or entitlements.
+- The endpoint requires a verified Supabase user, enforces same-origin writes, a bounded request body, strict Zod validation, and no-store responses. Invalid stored metadata is ignored safely.
+- Incomplete profiles resume at the last saved step. A completed profile is not sent through onboarding again and is routed to the dashboard. Users can skip onboarding.
+- This is an interim persistence choice to avoid an unreviewed hosted database migration. A dedicated `public.profiles` table with narrowly scoped RLS may replace it after the migration is generated, independently reviewed, and approved for a staging environment. No hosted schema or production database was changed by this work.
+- Changes made on a screen are saved when the user presses **Save and continue**; navigating away before that action may leave the current screen's latest edits unsaved.
