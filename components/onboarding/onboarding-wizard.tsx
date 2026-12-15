@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { emptyOnboardingProfile, type OnboardingProfileData, type StoredOnboardingProfile } from "@/lib/onboarding/profile";
 import {
   ArrowLeft,
   ArrowRight,
@@ -55,21 +56,29 @@ const subjects = [
   "Computer science", "Languages", "Business", "Arts", "Other",
 ];
 
-export function OnboardingWizard() {
+interface OnboardingWizardProps {
+  initialProfile: StoredOnboardingProfile | null;
+  persistenceEnabled: boolean;
+}
+
+export function OnboardingWizard({ initialProfile, persistenceEnabled }: OnboardingWizardProps) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [selectedRoles, setSelectedRoles] = useState<LearnerRole[]>([]);
-  const [country, setCountry] = useState("");
-  const [system, setSystem] = useState("");
-  const [grade, setGrade] = useState("");
-  const [organisation, setOrganisation] = useState("");
-  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
-  const [otherSubject, setOtherSubject] = useState("");
-  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
-  const [accent, setAccent] = useState<Accent>("cyan");
-  const [backgroundStyle, setBackgroundStyle] = useState<BackgroundStyle>("gradient");
-  const [language, setLanguage] = useState("English");
-  const [learningGoals, setLearningGoals] = useState<string[]>([]);
+  const initialData = initialProfile?.data ?? emptyOnboardingProfile;
+  const [step, setStep] = useState(initialProfile?.currentStep ?? 0);
+  const [selectedRoles, setSelectedRoles] = useState<LearnerRole[]>(initialData.roles);
+  const [country, setCountry] = useState(initialData.country);
+  const [system, setSystem] = useState(initialData.system);
+  const [grade, setGrade] = useState(initialData.grade);
+  const [organisation, setOrganisation] = useState(initialData.organisation);
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(initialData.subjects);
+  const [otherSubject, setOtherSubject] = useState(initialData.otherSubject);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(initialData.themeMode);
+  const [accent, setAccent] = useState<Accent>(initialData.accent);
+  const [backgroundStyle, setBackgroundStyle] = useState<BackgroundStyle>(initialData.backgroundStyle);
+  const [language, setLanguage] = useState(initialData.language);
+  const [learningGoals, setLearningGoals] = useState<string[]>(initialData.learningGoals);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const hasLearnerRole = selectedRoles.some((role) => role === "school" || role === "university");
   const totalSteps = 7;
@@ -91,10 +100,68 @@ export function OnboardingWizard() {
     setLearningGoals((current) => current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal]);
   }
 
-  function finish() {
-    // This first UI milestone intentionally does not write profile data to a
-    // database. Persistence will be added with the reviewed profile schema.
+  const profileData: OnboardingProfileData = {
+    roles: selectedRoles,
+    country,
+    system,
+    grade,
+    organisation: organisation.trim(),
+    subjects: selectedSubjects,
+    otherSubject: otherSubject.trim(),
+    themeMode,
+    accent,
+    backgroundStyle,
+    language,
+    learningGoals,
+  };
+
+  async function saveProgress(currentStep: number, completed: boolean): Promise<boolean> {
+    if (!persistenceEnabled) return true;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const result = await fetch("/api/onboarding/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ currentStep, completed, data: profileData }),
+      });
+      if (!result.ok) {
+        setSaveError(result.status === 401
+          ? "Your session has expired. Please sign in again."
+          : "We couldn't save your progress. Check your connection and try again.");
+        return false;
+      }
+      return true;
+    } catch {
+      setSaveError("We couldn't save your progress. Check your connection and try again.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function finish() {
+    if (!(await saveProgress(6, true))) return;
     router.push("/dashboard");
+    router.refresh();
+  }
+
+  async function skipOnboarding() {
+    if (!(await saveProgress(0, true))) return;
+    router.push("/dashboard");
+    router.refresh();
+  }
+
+  async function continueOnboarding() {
+    if (step < totalSteps - 1) {
+      const nextStep = step + 1;
+      if (!(await saveProgress(nextStep, false))) return;
+      setStep(nextStep);
+      return;
+    }
+    await finish();
   }
 
   return (
@@ -260,7 +327,7 @@ export function OnboardingWizard() {
                   )}
                 </fieldset>
               </div>
-              <p className="mt-5 text-xs leading-5 text-white/35">This first version is a setup preview; these choices are not saved to your account yet. You don&apos;t need to share your school or organisation to use VeloLearn.</p>
+              <p className="mt-5 text-xs leading-5 text-white/35">{persistenceEnabled ? "Your progress is saved when you continue. You can resume setup later." : "This is a preview; account saving is unavailable until authentication is configured."} You don&apos;t need to share your school or organisation to use VeloLearn.</p>
             </section>
           )}
 
@@ -310,7 +377,7 @@ export function OnboardingWizard() {
                   </div>
                 </div>
               </div>
-              <p className="mt-4 text-xs text-white/35">This preview is interactive. Saving your appearance to your account will be added with profile persistence.</p>
+              <p className="mt-4 text-xs text-white/35">{persistenceEnabled ? "Your appearance choice is saved when you continue." : "This is an interactive preview; account saving is unavailable here."}</p>
             </section>
           )}
 
@@ -366,24 +433,27 @@ export function OnboardingWizard() {
                   <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-white/40">Language</p><p className="mt-2 text-sm">{language}</p></div>
                 </div>
               </div>
-              <p className="mt-4 text-xs text-white/35">This is a preview, not a saved account profile yet. Your selections will not be lost from this screen until you leave it.</p>
+              <p className="mt-4 text-xs text-white/35">{persistenceEnabled ? "Your profile is saved when you continue. You can update these choices later." : "This is a preview. Your choices are not saved to an account in this environment."}</p>
             </section>
           )}
 
+          {saveError && <p role="alert" className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/[0.06] px-3 py-2 text-sm text-rose-200">{saveError}</p>}
           <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
             <button
               type="button"
-              onClick={() => step === 0 ? router.push("/dashboard") : setStep((current) => current - 1)}
-              className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-white/55 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              disabled={saving}
+              onClick={() => step === 0 ? skipOnboarding() : setStep((current) => current - 1)}
+              className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-white/55 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 disabled:cursor-wait disabled:opacity-50"
             >
               {step === 0 ? "Skip for now" : <><ArrowLeft className="h-4 w-4" /> Back</>}
             </button>
             <button
               type="button"
-              onClick={() => step < totalSteps - 1 ? setStep((current) => current + 1) : finish()}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-cyan-400 px-5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-950/25 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070b]"
+              disabled={saving}
+              onClick={continueOnboarding}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-cyan-400 px-5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-950/25 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070b] disabled:cursor-wait disabled:opacity-60"
             >
-              {step === totalSteps - 1 ? "Continue to VeloLearn" : "Continue"} <ArrowRight className="h-4 w-4" />
+              {saving ? "Saving…" : step === totalSteps - 1 ? "Continue to VeloLearn" : "Save and continue"} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
