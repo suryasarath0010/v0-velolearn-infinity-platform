@@ -6,7 +6,7 @@ test("new learner can complete the interactive onboarding preview", async ({ pag
   await page.goto("/onboarding");
   await expect(page.getByRole("heading", { name: /welcome to velolearn/i })).toBeVisible();
 
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /save and continue/i }).click();
   await expect(page.getByRole("heading", { name: "What best describes you?" })).toBeVisible();
 
   const schoolOption = page.getByRole("button", { name: /school student/i });
