@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("new learner can move through welcome, role and education profile", async ({ page }, testInfo) => {
+test("new learner can complete the interactive onboarding preview", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "unconfigured", "The configured project correctly requires an authenticated user.");
 
   await page.goto("/onboarding");
@@ -20,7 +20,23 @@ test("new learner can move through welcome, role and education profile", async (
   await page.getByLabel("Education system or curriculum").selectOption("CBSE");
   await page.getByLabel("Grade, year or qualification").selectOption("Class 10");
   await page.getByRole("button", { name: /Mathematics/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
 
+  await expect(page.getByRole("heading", { name: /choose your appearance/i })).toBeVisible();
+  await page.getByRole("button", { name: /Light/ }).click();
+  await page.getByRole("button", { name: /Violet/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: /what do you like learning/i })).toBeVisible();
+  await page.getByLabel("Preferred language").selectOption("Hindi");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: /what would you like to achieve/i })).toBeVisible();
+  await page.getByRole("button", { name: /Prepare for an exam/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: /first look at your velolearn/i })).toBeVisible();
+  await expect(page.getByText(/Light · violet/)).toBeVisible();
   await page.getByRole("button", { name: /Continue to VeloLearn/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
