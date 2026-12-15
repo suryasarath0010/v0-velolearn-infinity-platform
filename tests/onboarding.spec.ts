@@ -36,7 +36,7 @@ test("new learner can complete the interactive onboarding preview", async ({ pag
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: /first look at your velolearn/i })).toBeVisible();
-  await expect(page.getByText(/Light · violet/)).toBeVisible();
+  await expect(page.getByText(/light · violet/)).toBeVisible();
   await page.getByRole("button", { name: /Continue to VeloLearn/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
