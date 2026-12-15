@@ -71,7 +71,9 @@ export function LibraryPanel({ userId }: { userId?: string | null }) {
 
   function finishSession() {
     if (!session) return;
-    const elapsedMs = elapsedFor(session);
+    const elapsedMs = session.elapsedMs + (session.running && session.startedAt !== null
+      ? Math.max(0, Date.now() - session.startedAt)
+      : 0);
     const durationSeconds = Math.min(28800, Math.floor(elapsedMs / 1000));
     if (durationSeconds > 0) {
       recordLearningActivity(learningActivityKey(userId), "reading_session_completed", Date.now(), durationSeconds);
