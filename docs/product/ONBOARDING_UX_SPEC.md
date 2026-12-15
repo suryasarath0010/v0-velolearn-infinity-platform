@@ -170,3 +170,11 @@ The onboarding is a planned product experience. It must not advertise AI, media 
 - The dashboard displays a short recent-event list and clearly labels it as browser-local activity history, not mastery or progress measurement. Browser storage may be cleared by the user or browser and is not synced across devices.
 - This first implementation does not claim that opening a source means it was read or understood. A genuine reading-session completion signal requires a future reader experience with explicit start/finish semantics and user controls.
 - No activity is sent to the server or an AI provider. A future cross-device activity service would require a separate consent, retention, export and deletion design review before implementation.
+
+
+## Explicit reading sessions
+
+- Each saved PDF text preview can start one local reading session. The learner explicitly starts, pauses, resumes, finishes or discards the session.
+- The timer measures elapsed wall-clock time while the session is running; paused time is excluded. Switching to another preview does not create a second concurrent session. The user must return to the original preview to finish or discard it.
+- Only a completed session event is added to browser-local activity history, with its completion timestamp and a bounded duration in seconds (1 second to 8 hours). The session itself is held in component memory; refreshing or closing the page discards an unfinished session. No reading position, document text or content is recorded.
+- A completed session is a self-reported time signal, not proof that the learner read, understood or mastered the material. The interface labels it as a reading session, not a study score.
