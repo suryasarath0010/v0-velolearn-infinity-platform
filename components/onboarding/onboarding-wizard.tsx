@@ -76,7 +76,7 @@ export function OnboardingWizard({ initialProfile, persistenceEnabled }: Onboard
   const [accent, setAccent] = useState<Accent>(initialData.accent);
   const [backgroundStyle, setBackgroundStyle] = useState<BackgroundStyle>(initialData.backgroundStyle);
   const [language, setLanguage] = useState(initialData.language);
-  const [learningGoals, setLearningGoals] = useState<string[]>(initialData.learningGoals);
+  const [learningGoals, setLearningGoals] = useState<OnboardingProfileData["learningGoals"]>(initialData.learningGoals);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
