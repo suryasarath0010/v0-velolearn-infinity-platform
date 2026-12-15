@@ -12,6 +12,7 @@ import {
   saveLearningLibraryItem,
 } from "@/lib/learning-library";
 import { MAX_PDF_BYTES, MAX_PDF_LABEL } from "@/lib/neural-engine/limits";
+import { learningActivityKey, recordLearningActivity } from "@/lib/learning-activity";
 
 const comingSoon = [
   { icon: Youtube, label: "YouTube link" },
@@ -67,6 +68,9 @@ export function SourcesPanel({ userId }: { userId?: string | null }) {
       preview: result.extraction.preview,
       truncated: result.extraction.truncated,
     });
+    if (saved) {
+      recordLearningActivity(learningActivityKey(userId), "source_saved");
+    }
     setSaveError(
       saved
         ? ""
