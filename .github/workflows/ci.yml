@@ -68,6 +68,7 @@ jobs:
             'components/onboarding/*.tsx' \
             'components/theme/*.tsx' \
             'components/dashboard/dashboard-client.tsx' \
+            'components/dashboard/library-panel.tsx' \
             'app/dashboard/page.tsx' \
             'components/account/account-settings.tsx' \
             'tests/ai-*.spec.ts' \
