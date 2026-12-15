@@ -209,9 +209,10 @@ export async function POST(request: Request) {
           }
           const extracted = await extractText(pdf);
           totalPages = extracted.totalPages;
-          const pageAwareSource = createPageAwarePdfSource(
-            Array.isArray(extracted.text) ? extracted.text : [extracted.text],
-          );
+          const extractedPageTexts = Array.isArray(extracted.text)
+            ? extracted.text
+            : [extracted.text];
+          const pageAwareSource = createPageAwarePdfSource(extractedPageTexts);
           text = pageAwareSource.text;
           pageSpans = pageAwareSource.pageSpans;
 
@@ -240,7 +241,12 @@ export async function POST(request: Request) {
           );
           return;
         }
-        const extraction = createPdfExtractionSummary(text, totalPages, wordCount);
+        const extraction = createPdfExtractionSummary(
+          text,
+          totalPages,
+          wordCount,
+          extractedPageTexts,
+        );
         send("stage", { stage: 2, status: "complete" });
 
         // Without an AI service we stop here and report only what is true:
