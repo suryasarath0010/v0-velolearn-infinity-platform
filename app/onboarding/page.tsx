@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { createClient } from "@/lib/supabase/server";
 import { isAuthConfigured } from "@/lib/supabase/config";
-import { storedOnboardingProfileSchema } from "@/lib/onboarding/profile";
+import { storedOnboardingProfileSchema, type StoredOnboardingProfile } from "@/lib/onboarding/profile";
 
 export const metadata: Metadata = {
   title: "Get started | VeloLearn",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function OnboardingPage() {
-  let initialProfile = null;
+  let initialProfile: StoredOnboardingProfile | null = null;
   const persistenceEnabled = isAuthConfigured();
 
   if (persistenceEnabled) {
