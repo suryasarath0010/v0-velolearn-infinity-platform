@@ -24,6 +24,7 @@ export interface NeuralEngineExtraction {
   words: number;
   preview: string;
   truncated: boolean;
+  pageTexts?: Array<{ pageNumber: number; text: string; truncated: boolean }>;
 }
 
 export interface NeuralSourceReference {
