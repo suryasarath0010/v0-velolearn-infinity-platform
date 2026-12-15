@@ -31,10 +31,10 @@ test.describe("dashboard recommendations", () => {
       prototypeChatCount: 1,
     });
 
-    expect(result.map((item) => item.id)).toEqual(["revisit-library", "return-to-chat"]);
+    expect(result.map((item) => item.id)).toEqual(["revisit-library", "complete-learning-profile", "return-to-chat"]);
     expect(result[0].reason).toContain("2 saved source previews");
-    expect(result[1].reason).toContain("1 prototype chat");
-    expect(result[1].description).toContain("still prototypes");
+    expect(result[2].reason).toContain("1 prototype chat");
+    expect(result[2].description).toContain("still prototypes");
   });
 
   test("asks users to add a subject when they selected a goal but no topic", () => {
