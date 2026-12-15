@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AccountSettings, type AccountUser } from "@/components/account/account-settings";
 import { createClient } from "@/lib/supabase/server";
 import { isAuthConfigured } from "@/lib/supabase/config";
+import { storedOnboardingProfileSchema } from "@/lib/onboarding/profile";
 
 export const metadata: Metadata = {
   title: "Account | VeloLearn",
@@ -35,5 +36,6 @@ export default async function AccountPage() {
     providers,
     createdAt: u.created_at,
   };
-  return <AccountSettings user={user} />;
+  const savedProfile = storedOnboardingProfileSchema.safeParse(u.user_metadata?.velolearn_onboarding);
+  return <AccountSettings user={user} initialOnboardingProfile={savedProfile.success ? savedProfile.data : null} />;
 }
