@@ -36,7 +36,7 @@ test.describe("local learning activity", () => {
     }));
     const result = parseLearningActivity(JSON.stringify(input), now);
     expect(result).toHaveLength(100);
-    expect(result[0].occurredAt).toBe(now - 20);
+    expect(result[0].occurredAt).toBe(now - 100);
   });
 
   test("ignores malformed JSON and expired events", () => {
@@ -45,6 +45,17 @@ test.describe("local learning activity", () => {
     expect(parseLearningActivity(JSON.stringify([
       { type: "source_saved", occurredAt: now - 400 * 24 * 60 * 60 * 1000 },
     ]), now)).toEqual([]);
+  });
+
+  test("requires bounded durations for completed reading sessions", () => {
+    const now = 2_000_000_000_000;
+    expect(parseLearningActivity(JSON.stringify([
+      { type: "reading_session_completed", occurredAt: now - 100, durationSeconds: 900 },
+      { type: "reading_session_completed", occurredAt: now - 200, durationSeconds: 0 },
+      { type: "reading_session_completed", occurredAt: now - 300, durationSeconds: 99999 },
+    ]), now)).toEqual([
+      { type: "reading_session_completed", occurredAt: now - 100, durationSeconds: 900 },
+    ]);
   });
 
   test("keeps activity payloads content-free when normalising stored entries", () => {
