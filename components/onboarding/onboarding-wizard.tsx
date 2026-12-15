@@ -239,7 +239,7 @@ export function OnboardingWizard() {
                   )}
                 </fieldset>
               </div>
-              <p className="mt-5 text-xs leading-5 text-white/35">You can update these details later. You don't need to share your school or organisation to use VeloLearn.</p>
+              <p className="mt-5 text-xs leading-5 text-white/35">This first version is a setup preview; these choices are not saved to your account yet. You don't need to share your school or organisation to use VeloLearn.</p>
             </section>
           )}
 
