@@ -65,9 +65,10 @@ test.describe("local learning activity", () => {
       getItem: (key: string) => data.get(key) ?? null,
       setItem: (key: string, value: string) => data.set(key, value),
     };
-    data.set("activity", JSON.stringify([{ type: "source_saved", occurredAt: 1000 }]));
+    const occurredAt = Date.now() - 1000;
+    data.set("activity", JSON.stringify([{ type: "source_saved", occurredAt }]));
     expect(readLearningActivity("activity", storage)).toEqual([
-      { type: "source_saved", occurredAt: 1000 },
+      { type: "source_saved", occurredAt },
     ]);
   });
 
