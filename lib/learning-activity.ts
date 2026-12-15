@@ -5,6 +5,7 @@ export const LEARNING_ACTIVITY_TYPES = [
   "source_saved",
   "source_preview_opened",
   "chat_workspace_opened",
+  "reading_session_completed",
 ] as const;
 
 export type LearningActivityType = (typeof LEARNING_ACTIVITY_TYPES)[number];
@@ -12,6 +13,7 @@ export type LearningActivityType = (typeof LEARNING_ACTIVITY_TYPES)[number];
 export interface LearningActivityEvent {
   type: LearningActivityType;
   occurredAt: number;
+  durationSeconds?: number;
 }
 
 const MAX_EVENTS = 100;
@@ -46,7 +48,12 @@ export function parseLearningActivity(
         typeof value === "object" && value !== null &&
         isActivityType((value as Record<string, unknown>).type) &&
         typeof (value as Record<string, unknown>).occurredAt === "number" &&
-        Number.isSafeInteger((value as Record<string, unknown>).occurredAt),
+        Number.isSafeInteger((value as Record<string, unknown>).occurredAt) &&
+        ((value as Record<string, unknown>).type !== "reading_session_completed" ||
+          (typeof (value as Record<string, unknown>).durationSeconds === "number" &&
+            Number.isSafeInteger((value as Record<string, unknown>).durationSeconds) &&
+            (value as Record<string, unknown>).durationSeconds >= 1 &&
+            (value as Record<string, unknown>).durationSeconds <= 28800)),
       )
       .filter((value) =>
         (value.occurredAt as number) >= oldestAllowed &&
@@ -55,6 +62,7 @@ export function parseLearningActivity(
       .map((value) => ({
         type: value.type as LearningActivityType,
         occurredAt: value.occurredAt as number,
+        ...(value.type === "reading_session_completed" ? { durationSeconds: value.durationSeconds as number } : {}),
       }))
       .slice(-MAX_EVENTS);
   } catch {
@@ -83,12 +91,14 @@ export function recordLearningActivity(
   storageKey: string,
   type: LearningActivityType,
   occurredAt = Date.now(),
+  durationSeconds?: number,
 ): boolean {
   if (typeof window === "undefined") return false;
   if (!isActivityType(type) || !Number.isSafeInteger(occurredAt)) return false;
+  if (type === "reading_session_completed" && (!Number.isSafeInteger(durationSeconds) || (durationSeconds ?? 0) < 1 || (durationSeconds ?? 0) > 28800)) return false;
   try {
     const events = readLearningActivity(storageKey);
-    const next = [...events, { type, occurredAt }].slice(-MAX_EVENTS);
+    const next = [...events, { type, occurredAt, ...(type === "reading_session_completed" ? { durationSeconds } : {}) }].slice(-MAX_EVENTS);
     window.localStorage.setItem(storageKey, JSON.stringify(next));
     notifyActivityChanged();
     return true;
