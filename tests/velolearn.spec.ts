@@ -122,6 +122,34 @@ test.describe("PDF flow in Sources", () => {
     await expect(page.getByTestId("library-empty")).toBeVisible();
   });
 
+  test("tracks an explicitly started, paused, resumed and finished reading session", async ({ page }) => {
+    await openSources(page);
+    await page.getByTestId("pdf-input").setInputFiles(fixture("sample.pdf"));
+    await page.getByRole("button", { name: "Read this PDF" }).click();
+    await expect(page.getByTestId("extraction-result")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: /Learning Library/ }).first().click();
+    const item = page.getByTestId("library-item");
+    await item.getByRole("button").first().click();
+    await item.getByRole("button", { name: "Start reading" }).click();
+    await page.waitForTimeout(1100);
+    await item.getByRole("button", { name: "Pause" }).click();
+    const pausedTime = await item.locator('[aria-label="Reading session"] p.font-mono').innerText();
+    await page.waitForTimeout(1100);
+    await expect(item.locator('[aria-label="Reading session"] p.font-mono')).toHaveText(pausedTime);
+    await item.getByRole("button", { name: "Resume" }).click();
+    await page.waitForTimeout(1100);
+    await item.getByRole("button", { name: "Finish session" }).click();
+
+    const events = await page.evaluate(() => JSON.parse(
+      window.localStorage.getItem("velolearn.learning-activity.v1") || "[]",
+    ));
+    const completed = events.find((event: { type?: string }) => event.type === "reading_session_completed");
+    expect(completed).toBeTruthy();
+    expect(completed.durationSeconds).toBeGreaterThanOrEqual(2);
+    expect(completed.durationSeconds).toBeLessThanOrEqual(8 * 60 * 60);
+    expect(JSON.stringify(completed)).not.toMatch(/filename|documentText|preview|prompt/i);
+  });
+
   test("reports browser storage failure without losing the PDF extraction result", async ({ page }) => {
     await page.addInitScript(() => {
       const originalSetItem = Storage.prototype.setItem;
