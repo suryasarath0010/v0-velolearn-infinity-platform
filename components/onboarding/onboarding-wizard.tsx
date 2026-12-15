@@ -320,8 +320,8 @@ export function OnboardingWizard() {
               <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">What do you like learning?</h1>
               <p className="mt-3 text-sm text-white/50">Choose topics that interest you. You can add or change these later.</p>
               <div className="mt-7">
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-white/80"><Languages className="h-4 w-4"/> Preferred language</label>
-                <select value={language} onChange={(event)=>setLanguage(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-[#11151d] px-3 text-sm text-white outline-none focus:border-cyan-300/60 sm:max-w-sm">
+                <label htmlFor="preferred-language" className="mb-2 flex items-center gap-2 text-sm font-medium text-white/80"><Languages className="h-4 w-4"/> Preferred language</label>
+                <select id="preferred-language" value={language} onChange={(event)=>setLanguage(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-[#11151d] px-3 text-sm text-white outline-none focus:border-cyan-300/60 sm:max-w-sm">
                   {["English","Hindi","Lithuanian","Spanish","French","German","Arabic","Portuguese","Other"].map((item)=><option key={item}>{item}</option>)}
                 </select>
               </div>
